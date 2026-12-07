@@ -67,7 +67,6 @@ Python · Go · C · Java · JavaScript / Node.js · PHP · Bash · Docker · Ku
 ## Contacto
 
 - **GitHub**: [b4rp](https://github.com/b4rp)
-- **X**: [@B4RPX](https://x.com/B4RPX)
 - **LinkedIn**: [briveraa](https://www.linkedin.com/in/briveraa/)
 - **Discord**: b4rp
 

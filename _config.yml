@@ -28,9 +28,6 @@ url: "https://b4rp.github.io"
 github:
   username: b4rp # change to your GitHub username
 
-twitter:
-  username: B4RPX # change to your Twitter username
-
 social:
   # Change to your full name.
   # It will be displayed as the default author of the posts and the copyright owner in t
@@ -40,7 +37,6 @@ social:
   links:
     # The first element serves as the copyright owner's link
     - https://github.com/b4rp
-    - https://x.com/B4RPX
     - https://www.linkedin.com/in/briveraa/
 
 # Site Verification Settings
