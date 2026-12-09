@@ -50,10 +50,6 @@ layout: default
   {% for post in posts %}
     <article class="card-wrapper card">
       <a href="{{ post.url | relative_url }}" class="post-preview b4rp-row">
-        <span class="post-num">
-          {%- include b4rp-post-num.html page=paginator.page per_page=paginator.per_page index=forloop.index -%}
-        </span>
-
         <div class="post-body card-body">
           <h1 class="card-title">{{ post.title }}</h1>
 
