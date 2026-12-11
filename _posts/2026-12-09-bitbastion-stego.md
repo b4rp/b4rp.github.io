@@ -243,10 +243,7 @@ img.save("espectrograma.png")
 print("Mira espectrograma.png")
 ```
 
-```bash
-python solve.py
-# Abre espectrograma.png -> la flag está escrita en los agudos
-```
+Abre `espectrograma.png`: la flag está escrita en los agudos.
 
 ### Flag
 
@@ -497,8 +494,18 @@ flag:
 
 ```python
 texto = open("chat.txt", encoding="utf-8").read()
-bits = "".join("0" if c == "\u200b" else "1" for c in texto if c in "\u200b\u200c")
-flag = bytes(int(bits[i:i+8], 2) for i in range(0, len(bits), 8)).decode()
+bits = ""
+for caracter in texto:
+    if caracter == "\u200b":
+        bits += "0"
+    elif caracter == "\u200c":
+        bits += "1"
+
+datos = bytearray()
+for i in range(0, len(bits), 8):
+    datos.append(int(bits[i:i + 8], 2))
+
+print(datos.decode())
 ```
 
 ### Flag

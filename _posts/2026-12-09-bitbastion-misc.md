@@ -115,7 +115,11 @@ with wave.open("transmision.wav") as w:
 
 # 2) Envolvente: energía media (|muestra|) en ventanas de 10 ms.
 win = rate // 100
-env = [sum(abs(x) for x in data[i:i + win]) / win for i in range(0, len(data), win)]
+env = []
+for i in range(0, len(data), win):
+    ventana = data[i:i + win]
+    energia = sum(abs(x) for x in ventana) / win
+    env.append(energia)
 
 # 3) Binarizar con umbral = un tercio del pico.
 on = [e > max(env) / 3 for e in env]
@@ -429,7 +433,8 @@ hacia dentro, en orden inverso al que se aplicaron:
 ```python
 import base64
 
-cadena = open("cadena.txt", "rb").read().strip()
+lineas = open("cadena.txt", encoding="utf-8").read().split("\n")
+cadena = [l for l in lineas if l.strip()][-1].encode()   # la última línea es la cadena codificada
 x = base64.a85decode(cadena)   # capa 1 (externa): ASCII85
 x = base64.b32decode(x)        # capa 2: base32
 x = base64.b64decode(x)        # capa 3 (interna): base64
@@ -537,8 +542,10 @@ for i in range(0, len(audio), paso):
         break
     espectro = np.abs(np.fft.rfft(tramo))
     freqs = np.fft.rfftfreq(len(tramo), d=1 / SR)
-    f_fila = min(FILAS, key=lambda f: abs(f - freqs[np.argmax(espectro * (freqs < 1000))]))
-    f_col = min(COLS, key=lambda f: abs(f - freqs[np.argmax(espectro * (freqs >= 1000))]))
+    pico_fila = freqs[np.argmax(espectro * (freqs < 1000))]
+    pico_col = freqs[np.argmax(espectro * (freqs >= 1000))]
+    f_fila = min(FILAS, key=lambda f: abs(f - pico_fila))
+    f_col = min(COLS, key=lambda f: abs(f - pico_col))
     for simbolo, (fr, fc) in FREQS.items():
         if (fr, fc) == (f_fila, f_col):
             simbolos.append(simbolo)

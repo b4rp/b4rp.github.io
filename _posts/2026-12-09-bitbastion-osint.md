@@ -69,7 +69,8 @@ import re
 import zipfile
 
 z = zipfile.ZipFile("fuentes.zip")
-leer = lambda n: z.read("fuentes/" + n).decode("utf-8")
+def leer(nombre):
+    return z.read("fuentes/" + nombre).decode("utf-8")
 
 # 1) Perfil del nick de la captura -> usuario de CodeNido.
 perfil = leer("forobits/usuarios/n0ctav3la.html")
@@ -258,10 +259,13 @@ for usuario, fecha, hora, offset in sospechosos:
         print("BitBastion{" + usuario + "_s1gu3_c0n3ct4d0}")
 ```
 
-```bash
-python solve.py
-# pixelmauro     desconexión 10/11 20:00 UTC  SEGUÍA CONECTADO
-# BitBastion{pixelmauro_s1gu3_c0n3ct4d0}
+Salida del script:
+
+```text
+la_kathe       desconexión 10/11 18:00 UTC  ya se había ido
+byte_roberto   desconexión 10/11 19:00 UTC  ya se había ido
+pixelmauro     desconexión 10/11 20:00 UTC  SEGUÍA CONECTADO
+BitBastion{pixelmauro_s1gu3_c0n3ct4d0}
 ```
 
 ### Flag
