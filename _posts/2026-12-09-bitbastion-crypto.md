@@ -187,7 +187,11 @@ hasta la verificamos, porque los 5 primeros y los 5 siguientes deben coincidir).
 
 ```python
 """Ataque de texto plano conocido contra XOR de clave repetida."""
-cifrado = bytes.fromhex(open("cifrado.txt").read().strip())
+import re
+
+texto = open("cifrado.txt", encoding="utf-8").read()
+hexa = re.search(r"[0-9a-f]{16,}", texto).group(0)   # el archivo trae una línea de texto antes del hex
+cifrado = bytes.fromhex(hexa)
 
 conocido = b"BitBastion{"   # sabemos cómo empieza la flag
 
@@ -538,7 +542,11 @@ XOR de ese *crib* con el inicio del cifrado salen los primeros `L` bytes de la c
 cada longitud hasta que todo el descifrado sea imprimible.
 
 ```python
-cifrado = bytes.fromhex(open("cifrado.txt").read().strip())
+import re
+
+texto = open("cifrado.txt", encoding="utf-8").read()
+hexa = re.search(r"[0-9a-f]{16,}", texto).group(0)   # el archivo trae una línea de texto antes del hex
+cifrado = bytes.fromhex(hexa)
 crib = b"BitBastion{"
 
 for L in range(1, len(crib) + 1):                 # longitud de clave candidata
