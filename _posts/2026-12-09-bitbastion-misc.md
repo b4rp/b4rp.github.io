@@ -98,15 +98,18 @@ import pathlib
 import struct
 import wave
 
-# Tabla inversa: de secuencia de puntos/rayas a letra.
-MORSE = {v: k for k, v in {
+letra_a_codigo = {
     "A": ".-", "B": "-...", "C": "-.-.", "D": "-..", "E": ".", "F": "..-.", "G": "--.",
     "H": "....", "I": "..", "J": ".---", "K": "-.-", "L": ".-..", "M": "--", "N": "-.",
     "O": "---", "P": ".--.", "Q": "--.-", "R": ".-.", "S": "...", "T": "-", "U": "..-",
     "V": "...-", "W": ".--", "X": "-..-", "Y": "-.--", "Z": "--..", "0": "-----",
     "1": ".----", "2": "..---", "3": "...--", "4": "....-", "5": ".....", "6": "-....",
     "7": "--...", "8": "---..", "9": "----.",
-}.items()}
+}
+# Tabla inversa: de secuencia de puntos/rayas a letra.
+codigo_a_letra = {}
+for letra, codigo in letra_a_codigo.items():
+    codigo_a_letra[codigo] = letra
 
 # 1) Leer todas las muestras del WAV como enteros de 16 bits con signo ("<...h").
 with wave.open("transmision.wav") as w:
@@ -154,11 +157,11 @@ for v, n in runs:
             letra += "-"
     elif u >= 2:                # silencio largo: fin de letra
         if letra:
-            mensaje += MORSE[letra]
+            mensaje += codigo_a_letra[letra]
             letra = ""
         if u >= 5 and mensaje:  # silencio muy largo: espacio entre palabras
             mensaje += " "
-mensaje += MORSE.get(letra, "")  # última letra pendiente
+mensaje += codigo_a_letra.get(letra, "")  # última letra pendiente
 
 flag = "BitBastion{" + mensaje.strip().lower().replace(" ", "_") + "}"
 print(flag)
@@ -533,49 +536,49 @@ import wave
 
 import numpy as np
 
-SR = 8000
-DUR = 0.2
-GAP = 0.1
+tasa_muestreo = 8000
+duracion_tono = 0.2
+duracion_silencio = 0.1
 
-FREQS = {
+frecuencias_por_simbolo = {
     "1": (697, 1209), "2": (697, 1336), "3": (697, 1477),
     "4": (770, 1209), "5": (770, 1336), "6": (770, 1477),
     "7": (852, 1209), "8": (852, 1336), "9": (852, 1477),
     "*": (941, 1209), "0": (941, 1336), "#": (941, 1477),
 }
 filas, cols = set(), set()
-for fr, fc in FREQS.values():
+for fr, fc in frecuencias_por_simbolo.values():
     filas.add(fr)
     cols.add(fc)
-FILAS = sorted(filas)
-COLS = sorted(cols)
+frecuencias_fila = sorted(filas)
+frecuencias_col = sorted(cols)
 
 with wave.open("marcando.wav") as w:
     audio = np.frombuffer(w.readframes(w.getnframes()), dtype="<i2").astype(float)
 
-paso = int(SR * (DUR + GAP))
-n_tono = int(SR * DUR)
+paso = int(tasa_muestreo * (duracion_tono + duracion_silencio))
+n_tono = int(tasa_muestreo * duracion_tono)
 simbolos = []
 for i in range(0, len(audio), paso):
     tramo = audio[i:i + n_tono]
     if len(tramo) < n_tono:
         break
     espectro = np.abs(np.fft.rfft(tramo))
-    freqs = np.fft.rfftfreq(len(tramo), d=1 / SR)
+    freqs = np.fft.rfftfreq(len(tramo), d=1 / tasa_muestreo)
     pico_fila = freqs[np.argmax(espectro * (freqs < 1000))]
     pico_col = freqs[np.argmax(espectro * (freqs >= 1000))]
 
     f_fila = None
-    for f in FILAS:
+    for f in frecuencias_fila:
         if f_fila is None or abs(f - pico_fila) < abs(f_fila - pico_fila):
             f_fila = f
 
     f_col = None
-    for f in COLS:
+    for f in frecuencias_col:
         if f_col is None or abs(f - pico_col) < abs(f_col - pico_col):
             f_col = f
 
-    for simbolo, (fr, fc) in FREQS.items():
+    for simbolo, (fr, fc) in frecuencias_por_simbolo.items():
         if (fr, fc) == (f_fila, f_col):
             simbolos.append(simbolo)
             break
@@ -617,7 +620,7 @@ y se traduce cada carácter del interior:
 ```python
 import pathlib
 
-BRAILLE = {
+letra_a_braille = {
     "a": "⠁", "b": "⠃", "c": "⠉", "d": "⠙", "e": "⠑",
     "f": "⠋", "g": "⠛", "h": "⠓", "i": "⠊", "j": "⠚",
     "k": "⠅", "l": "⠇", "m": "⠍", "n": "⠝", "o": "⠕",
@@ -625,11 +628,15 @@ BRAILLE = {
     "u": "⠥", "v": "⠧", "w": "⠺", "x": "⠭", "y": "⠽",
     "z": "⠵", "_": "⣿",
 }
-INVERSO = {v: k for k, v in BRAILLE.items()}
+braille_a_letra = {}
+for letra, braille in letra_a_braille.items():
+    braille_a_letra[braille] = letra
 
 texto = pathlib.Path("mensaje.txt").read_text(encoding="utf-8")
 interior = texto[len("BitBastion{"):-1]
-decodificado = "".join(INVERSO[c] for c in interior)
+decodificado = ""
+for c in interior:
+    decodificado += braille_a_letra[c]
 print("BitBastion{" + decodificado + "}")
 ```
 
