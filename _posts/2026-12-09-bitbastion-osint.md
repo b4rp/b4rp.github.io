@@ -17,6 +17,12 @@ math: true
 > razonar con husos horarios.
 {: .prompt-info }
 
+> Los archivos de estos retos están en el repositorio público
+> [`b4rp/bitbastionctf`](https://github.com/b4rp/bitbastionctf), carpeta
+> `ediciones/2026-2/osint/`. Clónalo para levantarlos en tu propia máquina y resolverlos tú mismo
+> (sin flags ni soluciones: esas están aquí, en el writeup).
+{: .prompt-tip }
+
 ## Índice
 
 | # | Reto | Dificultad | Puntos | Técnica |

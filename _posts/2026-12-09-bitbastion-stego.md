@@ -15,6 +15,12 @@ description: "Writeup técnico de la categoría Stego del CTF BitBastion: metada
 > alfa, el dominio de la frecuencia, Unicode, el espacio en blanco.
 {: .prompt-info }
 
+> Los archivos de estos retos están en el repositorio público
+> [`b4rp/bitbastionctf`](https://github.com/b4rp/bitbastionctf), carpeta
+> `ediciones/2026-2/stego/`. Clónalo para levantarlos en tu propia máquina y resolverlos tú mismo
+> (sin flags ni soluciones: esas están aquí, en el writeup).
+{: .prompt-tip }
+
 ## Índice
 
 | # | Reto | Dificultad | Puntos | Dónde se esconde |
