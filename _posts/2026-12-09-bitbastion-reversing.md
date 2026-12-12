@@ -260,10 +260,15 @@ datos = open("verificador.pyc", "rb").read()
 codigo = marshal.loads(datos[16:])
 
 # La única constante de tipo bytes es el bloque cifrado.
-cifrado = next(c for c in codigo.co_consts if isinstance(c, bytes))
+cifrado = None
+for c in codigo.co_consts:
+    if isinstance(c, bytes):
+        cifrado = c
+        break
 
 clave = 0x2A   # leída en el disassembly, justo antes del BINARY_XOR
-print(bytes(b ^ clave for b in cifrado).decode())
+descifrado = bytes(b ^ clave for b in cifrado)
+print(descifrado.decode())
 ```
 
 ```bash

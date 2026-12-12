@@ -327,7 +327,11 @@ claves = []
 for h in hashes:
     algo = ALGOS[len(h)]
     # Primer candidato cuyo hash coincide.
-    clave = next(c for c in candidatos if algo(c.encode()).hexdigest() == h)
+    clave = None
+    for c in candidatos:
+        if algo(c.encode()).hexdigest() == h:
+            clave = c
+            break
     claves.append(clave)
 
 print("BitBastion{" + "_".join(claves) + "}")
