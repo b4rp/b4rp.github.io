@@ -600,7 +600,10 @@ s = requests.Session()
 # (ya hicimos login como centinela en la muralla 3 con esta sesión)
 
 def b64url(d):
-    raw = d if isinstance(d, bytes) else json.dumps(d, separators=(",", ":")).encode()
+    if isinstance(d, bytes):
+        raw = d
+    else:
+        raw = json.dumps(d, separators=(",", ":")).encode()
     return base64.urlsafe_b64encode(raw).decode().rstrip("=")
 
 # 1) Descargar el archivo público que usaremos como "llave".
@@ -709,7 +712,10 @@ BASE = "http://localhost:8006/fortaleza/"
 s = requests.Session()
 
 def b64url(d):
-    raw = d if isinstance(d, bytes) else json.dumps(d, separators=(",", ":")).encode()
+    if isinstance(d, bytes):
+        raw = d
+    else:
+        raw = json.dumps(d, separators=(",", ":")).encode()
     return base64.urlsafe_b64encode(raw).decode().rstrip("=")
 
 # --- Muralla 2: SQLi por UNION, con /**/ en lugar de espacios ---

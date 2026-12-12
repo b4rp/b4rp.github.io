@@ -118,11 +118,16 @@ win = rate // 100
 env = []
 for i in range(0, len(data), win):
     ventana = data[i:i + win]
-    energia = sum(abs(x) for x in ventana) / win
-    env.append(energia)
+    total = 0
+    for x in ventana:
+        total += abs(x)
+    env.append(total / win)
 
 # 3) Binarizar con umbral = un tercio del pico.
-on = [e > max(env) / 3 for e in env]
+umbral = max(env) / 3
+on = []
+for e in env:
+    on.append(e > umbral)
 
 # 4) Comprimir en runs: (encendido?, cuántas ventanas dura).
 runs = []
@@ -133,14 +138,20 @@ for v in on:
         runs.append([v, 1])
 
 # 5) La unidad = el run ENCENDIDO más corto (un punto).
-unit = min(n for v, n in runs if v)
+unit = None
+for v, n in runs:
+    if v and (unit is None or n < unit):
+        unit = n
 
 # 6) Reconstruir el mensaje midiendo cada run en unidades.
 mensaje, letra = "", ""
 for v, n in runs:
     u = n / unit
     if v:                       # tono: punto (<2u) o raya (>=2u)
-        letra += "." if u < 2 else "-"
+        if u < 2:
+            letra += "."
+        else:
+            letra += "-"
     elif u >= 2:                # silencio largo: fin de letra
         if letra:
             mensaje += MORSE[letra]
@@ -474,7 +485,12 @@ import base64, gzip, zlib
 data = open("anidado.txt", "rb").read().strip()
 
 def imprimible(b):
-    return b and all(32 <= c < 127 for c in b[:64])
+    if not b:
+        return False
+    for c in b[:64]:
+        if not (32 <= c < 127):
+            return False
+    return True
 
 while b"BitBastion{" not in data:
     if imprimible(data):                 # capa base64
@@ -527,8 +543,12 @@ FREQS = {
     "7": (852, 1209), "8": (852, 1336), "9": (852, 1477),
     "*": (941, 1209), "0": (941, 1336), "#": (941, 1477),
 }
-FILAS = sorted({v[0] for v in FREQS.values()})
-COLS = sorted({v[1] for v in FREQS.values()})
+filas, cols = set(), set()
+for fr, fc in FREQS.values():
+    filas.add(fr)
+    cols.add(fc)
+FILAS = sorted(filas)
+COLS = sorted(cols)
 
 with wave.open("marcando.wav") as w:
     audio = np.frombuffer(w.readframes(w.getnframes()), dtype="<i2").astype(float)
@@ -544,15 +564,28 @@ for i in range(0, len(audio), paso):
     freqs = np.fft.rfftfreq(len(tramo), d=1 / SR)
     pico_fila = freqs[np.argmax(espectro * (freqs < 1000))]
     pico_col = freqs[np.argmax(espectro * (freqs >= 1000))]
-    f_fila = min(FILAS, key=lambda f: abs(f - pico_fila))
-    f_col = min(COLS, key=lambda f: abs(f - pico_col))
+
+    f_fila = None
+    for f in FILAS:
+        if f_fila is None or abs(f - pico_fila) < abs(f_fila - pico_fila):
+            f_fila = f
+
+    f_col = None
+    for f in COLS:
+        if f_col is None or abs(f - pico_col) < abs(f_col - pico_col):
+            f_col = f
+
     for simbolo, (fr, fc) in FREQS.items():
         if (fr, fc) == (f_fila, f_col):
             simbolos.append(simbolo)
             break
 
 grupos = "".join(simbolos).split("*")
-print(bytes(int(g) for g in grupos if g).decode())
+numeros = bytearray()
+for g in grupos:
+    if g:
+        numeros.append(int(g))
+print(numeros.decode())
 ```
 
 Los símbolos decodificados forman grupos de 3 dígitos separados por `*`; cada grupo es

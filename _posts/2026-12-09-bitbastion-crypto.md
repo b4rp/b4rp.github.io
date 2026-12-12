@@ -51,7 +51,10 @@ for k in range(1, 26):
     descifrado = ""
     for c in texto:
         if c.isascii() and c.isalpha():
-            base = ord("a") if c.islower() else ord("A")
+            if c.islower():
+                base = ord("a")
+            else:
+                base = ord("A")
             # Restar el desplazamiento k, módulo 26.
             descifrado += chr((ord(c) - base - k) % 26 + base)
         else:
@@ -136,7 +139,10 @@ def descifrar(t, clave):
     i = 0
     for c in t:
         if c.isascii() and c.isalpha():
-            base = ord("a") if c.islower() else ord("A")
+            if c.islower():
+                base = ord("a")
+            else:
+                base = ord("A")
             desplazamiento = ord(clave[i % len(clave)]) - ord("A")
             salida += chr((ord(c) - base - desplazamiento) % 26 + base)
             i += 1   # el índice de la clave solo avanza con letras
@@ -459,7 +465,10 @@ def descifrar(a, b):
     fuera = []
     for ch in texto:
         if ch.isascii() and ch.isalpha():
-            base = ord("A") if ch.isupper() else ord("a")
+            if ch.isupper():
+                base = ord("A")
+            else:
+                base = ord("a")
             x = ord(ch) - base
             fuera.append(chr((a_inv * (x - b)) % 26 + base))
         else:
@@ -554,9 +563,20 @@ cifrado = bytes.fromhex(hexa)
 crib = b"BitBastion{"
 
 for L in range(1, len(crib) + 1):                 # longitud de clave candidata
-    clave = bytes(cifrado[i] ^ crib[i] for i in range(L))
-    claro = bytes(cifrado[i] ^ clave[i % L] for i in range(len(cifrado)))
-    imprimible = all(32 <= b < 127 or b in (9, 10, 13) for b in claro)
+    clave = bytearray()
+    for i in range(L):
+        clave.append(cifrado[i] ^ crib[i])
+
+    claro = bytearray()
+    for i in range(len(cifrado)):
+        claro.append(cifrado[i] ^ clave[i % L])
+
+    imprimible = True
+    for b in claro:
+        if not (32 <= b < 127 or b in (9, 10, 13)):
+            imprimible = False
+            break
+
     if claro.startswith(crib) and imprimible:
         print(f"clave de {L} bytes: {clave!r}")
         print(claro.decode())
