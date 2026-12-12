@@ -17,6 +17,13 @@ description: "Writeup técnico de la categoría Web del CTF BitBastion (24 retos
 > falsificar algo, el script en Python.
 {: .prompt-info }
 
+> Los archivos de estos retos (con su `docker-compose.yml`) están en el repositorio público
+> [`b4rp/bitbastionctf`](https://github.com/b4rp/bitbastionctf), carpeta
+> `ediciones/2026-2/web/`. Clónalo, copia `.env.example` a `.env` y corre
+> `docker compose up -d --build`: cada reto queda en su propio contenedor y puerto (ver el
+> README del repo), sin flags ni soluciones reales: esas están aquí, en el writeup.
+{: .prompt-tip }
+
 > En los ejemplos, `$URL` es la dirección propia de cada reto (la que muestra la plataforma), sin la
 > barra final. Exporta la variable antes de empezar: `export URL="<dirección del reto>"`.
 {: .prompt-tip }
