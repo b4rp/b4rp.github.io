@@ -253,8 +253,11 @@ sospechosos = [
 for usuario, fecha, hora, offset in sospechosos:
     desconexion = a_utc(fecha, hora, offset)
     seguia = desconexion > post
-    print(f"{usuario:14} desconexión {desconexion:%d/%m %H:%M} UTC  "
-          f"{'SEGUÍA CONECTADO' if seguia else 'ya se había ido'}")
+    if seguia:
+        estado = "SEGUÍA CONECTADO"
+    else:
+        estado = "ya se había ido"
+    print(f"{usuario:14} desconexión {desconexion:%d/%m %H:%M} UTC  {estado}")
     if seguia:
         print("BitBastion{" + usuario + "_s1gu3_c0n3ct4d0}")
 ```

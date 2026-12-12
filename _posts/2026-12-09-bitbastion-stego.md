@@ -386,7 +386,12 @@ flag = ""
 for linea in lineas:
     relleno = linea[-8:]   # los 8 caracteres finales = 8 bits
     # tab -> '1', espacio -> '0'
-    bits = "".join("1" if c == "\t" else "0" for c in relleno)
+    bits = ""
+    for c in relleno:
+        if c == "\t":
+            bits += "1"
+        else:
+            bits += "0"
     flag += chr(int(bits, 2))   # 8 bits -> un byte -> un carácter ASCII
 
 print(flag)
