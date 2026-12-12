@@ -592,10 +592,10 @@ la firma con esa misma llave pública → la dará por buena. Esto es **key conf
 elige con qué llave se valida, y yo controlo esa llave.
 
 ```python
-import base64, hashlib, hmac, json
+import base64, hashlib, hmac, json, os
 import requests
 
-BASE = "http://localhost:8006/fortaleza/"
+BASE = os.environ["URL"] + "/"   # p.ej. URL="http://localhost:8011/fortaleza" python solve.py
 s = requests.Session()
 # (ya hicimos login como centinela en la muralla 3 con esta sesión)
 
@@ -703,12 +703,13 @@ import base64
 import hashlib
 import hmac
 import json
+import os
 import re
 import urllib.parse
 
 import requests
 
-BASE = "http://localhost:8006/fortaleza/"
+BASE = os.environ["URL"] + "/"   # p.ej. URL="http://localhost:8011/fortaleza" python solve.py
 s = requests.Session()
 
 def b64url(d):
