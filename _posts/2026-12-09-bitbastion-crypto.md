@@ -174,13 +174,13 @@ El material entregado:
 
 ```python
 # cifrar.py  (la clave viene censurada)
-KEY = b"?????"  # 5 bytes. ¡Secreta!
+clave = b"?????"  # 5 bytes. ¡Secreta!
 
 def xor(data: bytes, key: bytes) -> bytes:
     return bytes(b ^ key[i % len(key)] for i, b in enumerate(data))
 
 flag = open("flag.txt", "rb").read().strip()
-print(xor(flag, KEY).hex())
+print(xor(flag, clave).hex())
 ```
 
 ### El ataque: texto plano conocido
@@ -327,11 +327,11 @@ hashes = open("hashes.txt").read().split()
 candidatos = open("diccionario.txt").read().split()
 
 # La longitud del hash hex elige la función.
-ALGOS = {32: hashlib.md5, 40: hashlib.sha1, 64: hashlib.sha256}
+algoritmo_por_longitud = {32: hashlib.md5, 40: hashlib.sha1, 64: hashlib.sha256}
 
 claves = []
 for h in hashes:
-    algo = ALGOS[len(h)]
+    algo = algoritmo_por_longitud[len(h)]
     # Primer candidato cuyo hash coincide.
     clave = None
     for c in candidatos:

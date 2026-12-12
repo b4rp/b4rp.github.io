@@ -119,11 +119,13 @@ $$ c = (v - i) \oplus \mathtt{0x2A} $$
 y al final se vuelve a invertir la cadena.
 
 ```python
-SECRETO = [87, 27, 90, 98, 81, 30, 95, 124, 97, 34, 127, 37, 80, 130, 82,
+secreto = [87, 27, 90, 98, 81, 30, 95, 124, 97, 34, 127, 37, 80, 130, 82,
            41, 82, 46, 101, 109, 101, 89, 91, 90, 118, 114, 101, 131, 122, 96, 134]
 
 # Deshacer "suma i" (restar i) y "XOR 0x2A" para cada posición.
-al_reves = "".join(chr((v - i) ^ 0x2A) for i, v in enumerate(SECRETO))
+al_reves = ""
+for i, v in enumerate(secreto):
+    al_reves += chr((v - i) ^ 0x2A)
 
 # Deshacer la inversión inicial.
 flag = al_reves[::-1]
@@ -189,17 +191,18 @@ conocido (`BitBastion{` ya transformado) y la invierto.
 ```python
 """Tras leer 'verificar' en Ghidra: tabla[i] = (flag[i] ^ clave[i%4]) + i."""
 data = open("crackme", "rb").read()
-KEY = [0x13, 0x37, 0xBE, 0xEF]
+clave = [0x13, 0x37, 0xBE, 0xEF]
 
 # 1) Transformar el prefijo conocido para localizar la tabla dentro del binario.
-prefijo = bytes(((b ^ KEY[i % 4]) + i) & 0xFF
-                for i, b in enumerate(b"BitBastion{"))
+prefijo = bytearray()
+for i, b in enumerate(b"BitBastion{"):
+    prefijo.append(((b ^ clave[i % 4]) + i) & 0xFF)
 pos = data.index(prefijo)
 
 # 2) Invertir byte a byte desde esa posición hasta la llave de cierre '}'.
 flag = ""
 for i in range(128):
-    c = chr(((data[pos + i] - i) & 0xFF) ^ KEY[i % 4])
+    c = chr(((data[pos + i] - i) & 0xFF) ^ clave[i % 4])
     flag += c
     if c == "}":
         break
@@ -323,7 +326,7 @@ import string
 import subprocess
 import sys
 
-ALFABETO = string.ascii_letters + string.digits + "_{}"
+alfabeto = string.ascii_letters + string.digits + "_{}"
 
 def aciertos(intento):
     """Devuelve el nº de caracteres iniciales correctos, o None si es la flag completa."""
@@ -337,7 +340,7 @@ def aciertos(intento):
 flag = ""
 while True:
     objetivo = len(flag) + 1       # queremos subir el contador en 1
-    for c in ALFABETO:
+    for c in alfabeto:
         intento = flag + c
         n = aciertos(intento)
         if n is None:              # completó la flag

@@ -222,11 +222,12 @@ with wave.open("pista.wav") as w:
     rate = w.getframerate()
     x = np.frombuffer(w.readframes(w.getnframes()), "<i2").astype(float)
 
-N = 1024    # tamaño de la ventana (resolución en frecuencia)
-HOP = 256   # salto entre ventanas (resolución en tiempo)
+tam_ventana = 1024   # tamaño de la ventana (resolución en frecuencia)
+salto = 256          # salto entre ventanas (resolución en tiempo)
 
 # 2) Trocear en ventanas solapadas y aplicar la ventana de Hanning a cada una.
-frames = np.stack([x[i:i + N] * np.hanning(N) for i in range(0, len(x) - N, HOP)])
+frames = np.stack([x[i:i + tam_ventana] * np.hanning(tam_ventana)
+                    for i in range(0, len(x) - tam_ventana, salto)])
 
 # 3) FFT real de cada ventana -> magnitud; .T para poner la frecuencia en el eje vertical,
 #    [::-1] para que los agudos queden arriba (como en Audacity).
@@ -251,7 +252,7 @@ Abre `espectrograma.png`: la flag está escrita en los agudos.
 BitBastion{MIRA_EL_SONIDO}
 ```
 
-> El parámetro clave es el compromiso entre `N` (resolución en frecuencia) y `HOP`
+> El parámetro clave es el compromiso entre `tam_ventana` (resolución en frecuencia) y `salto`
 > (resolución en tiempo): es el principio de incertidumbre tiempo-frecuencia. Ventanas
 > grandes → ves bien las frecuencias pero mal cuándo ocurren, y al revés.
 {: .prompt-tip }
