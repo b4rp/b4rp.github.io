@@ -538,7 +538,11 @@ import hashlib
 md5_centinela = "<el hash de la muralla 2>"
 DICCIONARIO = ["123456", "password", "qwerty123", "dragon", "princess", "trustno1", "superman1"]
 
-clave = next(p for p in DICCIONARIO if hashlib.md5(p.encode()).hexdigest() == md5_centinela)
+clave = None
+for candidata in DICCIONARIO:
+    if hashlib.md5(candidata.encode()).hexdigest() == md5_centinela:
+        clave = candidata
+        break
 print(clave)   # trustno1
 ```
 
@@ -588,10 +592,10 @@ la firma con esa misma llave pública → la dará por buena. Esto es **key conf
 elige con qué llave se valida, y yo controlo esa llave.
 
 ```python
-import os, base64, hashlib, hmac, json
+import base64, hashlib, hmac, json
 import requests
 
-BASE = os.environ["URL"] + "/"
+BASE = "http://localhost:8006/fortaleza/"
 s = requests.Session()
 # (ya hicimos login como centinela en la muralla 3 con esta sesión)
 
@@ -691,7 +695,6 @@ Juntando las seis murallas (versión legible del `solve.py` verificado):
 
 {% raw %}
 ```python
-import os
 """Resuelve La Fortaleza de punta a punta, muralla por muralla."""
 import base64
 import hashlib
@@ -702,7 +705,7 @@ import urllib.parse
 
 import requests
 
-BASE = os.environ["URL"] + "/"
+BASE = "http://localhost:8006/fortaleza/"
 s = requests.Session()
 
 def b64url(d):
@@ -716,7 +719,11 @@ md5_centinela = re.search(r"centinela</b>.*?([0-9a-f]{32})", volcado).group(1)
 
 # --- Muralla 3: romper el MD5 con un diccionario corto ---
 DICCIONARIO = ["123456", "password", "qwerty123", "dragon", "princess", "trustno1", "superman1"]
-clave = next(p for p in DICCIONARIO if hashlib.md5(p.encode()).hexdigest() == md5_centinela)
+clave = None
+for candidata in DICCIONARIO:
+    if hashlib.md5(candidata.encode()).hexdigest() == md5_centinela:
+        clave = candidata
+        break
 s.post(BASE + "acceso", data={"usuario": "centinela", "clave": clave})
 
 # --- Muralla 4: JWT con kid → archivo público → firmamos un pase de capitán ---
@@ -864,7 +871,11 @@ def oraculo(cond):
     r = urllib.request.urlopen(BASE + "?u=" + urllib.parse.quote(u)).read().decode()
     return "Afirmativo" in r
 
-n = next(i for i in range(1, 80) if oraculo(f"(SELECT length(valor) FROM secretos)={i}"))
+n = None
+for i in range(1, 80):
+    if oraculo(f"(SELECT length(valor) FROM secretos)={i}"):
+        n = i
+        break
 flag = ""
 for i in range(1, n + 1):
     lo, hi = 32, 126
