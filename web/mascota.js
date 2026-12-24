@@ -28,7 +28,7 @@
   /* el rayo (por Zeus) abre el menú: queda fijo abajo a la izquierda, no se mueve con él */
   const rayo = document.createElement('button');
   rayo.type = 'button'; rayo.id = 'zrayo';
-  rayo.setAttribute('aria-label', 'Menú de Zeus'); rayo.setAttribute('aria-haspopup', 'true'); rayo.setAttribute('aria-expanded', 'false');
+  rayo.setAttribute('aria-label', t('z.menu')); rayo.setAttribute('aria-haspopup', 'true'); rayo.setAttribute('aria-expanded', 'false');
   rayo.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14 1 4 14h6l-2 9 12-14h-7z"/></svg>';
   /* la mano de Spider-Man con la que se le acaricia (dibujo en mano.js) */
   const mano = document.createElement('div');
@@ -302,7 +302,7 @@
   addEventListener('idioma', () => {
     cerrarMenu();
     boton.setAttribute('aria-label', t('z.cuerpo')); n.querySelector('.ocultar').setAttribute('aria-label', t('z.ocultar'));
-    juguete.setAttribute('aria-label', t('z.lanzar')); menu.setAttribute('aria-label', t('z.acciones'));
+    juguete.setAttribute('aria-label', t('z.lanzar')); menu.setAttribute('aria-label', t('z.acciones')); rayo.setAttribute('aria-label', t('z.menu'));
     menu.querySelectorAll('[data-a]').forEach(b => b.textContent = t(ETIQ[b.dataset.a]));
   });
   addEventListener('resize', cerrarMenu);
