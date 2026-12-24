@@ -7,6 +7,7 @@ date: 2026-12-09 08:20:00 -0300
 categories: [CTF, BitBastion]
 tags: [ctf, reversing, strings, elf, python, ghidra, crackme, pyc, marshal, dis, oracle, vm, keygen]
 description: "Writeup técnico de la categoría Reversing del CTF BitBastion (7 retos): strings sobre un ELF, invertir un verificador en Python, un crackme con tabla XOR en Ghidra, leer un .pyc con marshal y dis, deshacer una máquina virtual reversible, fabricar un keygen y un ataque de oráculo byte a byte automatizado."
+math: true
 ---
 
 > Writeups de la categoría **Reversing** del **CTF de BitBastion**. Reversing es leer un programa al
@@ -421,8 +422,8 @@ BitBastion{maquina_virtual_reversible_byte_a_byte}
 ```
 
 > Lección: una comprobación hecha de operaciones reversibles (sumas, XOR, rotaciones) no
-> protege nada: se deshace paso a paso. Una validación segura compara contra un **hash** (SHA-256
-> + sal), que no se puede invertir.
+> protege nada: se deshace paso a paso. Una validación segura compara contra un **hash** (SHA-256 + sal),
+> que no se puede invertir.
 {: .prompt-warning }
 
 ---
