@@ -1,39 +1,53 @@
-# Chirpy Starter
+# b4rp.github.io
 
-[![Gem Version](https://img.shields.io/gem/v/jekyll-theme-chirpy)][gem]&nbsp;
-[![GitHub license](https://img.shields.io/github/license/cotes2020/chirpy-starter.svg?color=blue)][mit]
+Mi web de seguridad ofensiva: writeups de CTF y de Hack The Box, en español y en inglés.
 
-A minimal, ready-to-use template for creating a blog with the [**Chirpy**][chirpy] Jekyll theme. Get up and running in minutes with all critical files pre-configured.
+**[b4rp.github.io](https://b4rp.github.io)**
 
-## Why This Starter Exists
+[![Portada de la web](web/og.jpg)](https://b4rp.github.io)
 
-When installing Chirpy through [RubyGems.org][gem], Jekyll can only read a subset of theme files (`_data`, `_layouts`, `_includes`, `_sass`, `assets`) and limited `_config.yml` options from the gem. As a result, users cannot enjoy the full out-of-the-box experience that Chirpy offers.
+## Writeups
 
-To unlock all features, the following files must be present in your Jekyll site:
+| Writeup | De qué trata |
+| --- | --- |
+| [BitBastion · Web](https://b4rp.github.io/posts/bitbastion-web/) | 24 retos: SQLi, JWT, SSRF, SSTI y la cadena completa de La Fortaleza |
+| [BitBastion · OSINT](https://b4rp.github.io/posts/bitbastion-osint/) | 4 retos: perfiles, geolocalización y coartadas |
+| [BitBastion · Reversing](https://b4rp.github.io/posts/bitbastion-reversing/) | 7 retos: Ghidra, bytecode de Python, una máquina virtual y un keygen |
+| [BitBastion · Crypto](https://b4rp.github.io/posts/bitbastion-crypto/) | 10 retos: cifrados clásicos, XOR y RSA |
+| [BitBastion · Forense](https://b4rp.github.io/posts/bitbastion-forense/) | 10 retos: git, pcap y SQLite |
+| [BitBastion · Stego](https://b4rp.github.io/posts/bitbastion-stego/) | 11 retos: LSB, espectrogramas y texto invisible |
+| [BitBastion · Misc](https://b4rp.github.io/posts/bitbastion-misc/) | 11 retos: Morse, ZIP, QR y Brainfuck |
+| [Mailing](https://b4rp.github.io/posts/mailing/) | Hack The Box, Windows |
+| [Manage](https://b4rp.github.io/posts/manage/) | Hack The Box, Linux |
 
-```shell
-.
-├── _config.yml
-├── _plugins
-├── _tabs
-└── index.html
+Los 77 retos de BitBastion se pueden jugar en local: [b4rp/bitbastionctf](https://github.com/b4rp/bitbastionctf).
+
+## Cómo está hecha
+
+HTML, CSS y JavaScript, sin frameworks ni dependencias.
+
+- Las figuras son letras: las de Spider-Man se desarman y forman otra en cada portada (`web/formas.js` y `web/figuras-web.js`).
+- Las telarañas y las arañas del fondo se dibujan en un canvas (`web/fondo.js` y `web/arana.js`).
+- Zeus, mi perro, corre por el borde, busca su zanahoria y duerme en su camita (`web/mascota.js`).
+- Modo noche y día, español e inglés, y pensada también para el celular.
+
+## Verla en tu equipo
+
+```bash
+git clone https://github.com/b4rp/b4rp.github.io.git
+cd b4rp.github.io/web
+python -m http.server 8000
 ```
 
-This starter bundles those files from the latest **Chirpy** release along with a [CD][CD] workflow, so you can start writing immediately.
+Después abre <http://localhost:8000>.
 
-## Usage
+## Qué hay en cada carpeta
 
-Check out the [theme's docs](https://github.com/cotes2020/jekyll-theme-chirpy/wiki).
+| Carpeta | Contenido |
+| --- | --- |
+| `web/` | La web tal como se publica |
+| `_posts/` | Los writeups en Markdown |
+| `_drafts/` | Plantilla para escribir uno nuevo |
+| `assets/` | Imágenes de los writeups |
 
-## Contributing
-
-This repository is automatically updated with new releases from the theme repository. If you encounter any issues or want to contribute to its improvement, please visit the [theme repository][chirpy] to provide feedback.
-
-## License
-
-This work is published under [MIT][mit] License.
-
-[gem]: https://rubygems.org/gems/jekyll-theme-chirpy
-[chirpy]: https://github.com/cotes2020/jekyll-theme-chirpy/
-[CD]: https://en.wikipedia.org/wiki/Continuous_deployment
-[mit]: https://github.com/cotes2020/chirpy-starter/blob/master/LICENSE
+Cada cambio en `web/` que llega a `main` se publica solo con GitHub Actions. El blog anterior, hecho con Jekyll, sigue en la rama [`blog-anterior`](https://github.com/b4rp/b4rp.github.io/tree/blog-anterior).
