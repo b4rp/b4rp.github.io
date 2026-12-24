@@ -1,0 +1,4 @@
+User-agent: *
+Disallow:
+
+Sitemap: https://b4rp.github.io/sitemap.xml

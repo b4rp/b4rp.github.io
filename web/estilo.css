@@ -1,0 +1,510 @@
+/* El rojo es el único color: marca lo activo, el hover, los enlaces y el traje de Spider-Man; solo brillan el menú activo y el hover. */
+:root{--fondo:#0b0b0d;--texto:#ededee;--suave:#9b9ba3;--acento:#ff5257;--alerta:#ff3b40;--linea-b4:#26262b;--codigo:#141417;--acento-osc:#ff5257;color-scheme:dark;--ancho:1200px;--titulo:'Space Grotesk',system-ui,sans-serif}
+:root[data-tema="claro"]{--fondo:#f8f8f9;--texto:#141416;--suave:#5a5a64;--acento:#c4151b;--alerta:#c4151b;--linea-b4:#dddde2;color-scheme:light}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+/* barras de scroll finas y del color del sitio dentro de códigos, tablas y fórmulas */
+.cuerpo :is(pre,.tabla,.formula){scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--suave) 55%,transparent) transparent}
+body{background:var(--fondo);color:var(--texto);font:15px/1.7 'Space Mono',Consolas,monospace;transition:background .3s,color .3s}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--acento);outline-offset:3px}
+::selection{background:var(--acento);color:var(--fondo)}
+[hidden]{display:none!important}
+.icono{width:18px;height:18px;display:block;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.icono .nodo{fill:var(--acento);stroke:none}
+
+/* ---------- fondo vivo (fondo.js) ---------- */
+#fondo{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;transition:opacity .5s}
+/* páginas con listas: la red baja de tono detrás del texto */
+body:has(.pagina) #fondo{-webkit-mask-image:linear-gradient(90deg,#000 8%,#0005 26% 74%,#000 92%);mask-image:linear-gradient(90deg,#000 8%,#0005 26% 74%,#000 92%)}
+body.abajo:not(:has(.pagina)) #fondo{opacity:.45}
+:root[data-tema="claro"] body.abajo:not(:has(.pagina)) #fondo{opacity:.72}
+/* leyendo: la red queda solo en los márgenes, y casi apagada si no hay márgenes */
+body.leyendo:has(.pagina) #fondo{opacity:.7;-webkit-mask-image:linear-gradient(90deg,#000,#0000 9% 60%,#0005 68% 88%,#000);mask-image:linear-gradient(90deg,#000,#0000 9% 60%,#0005 68% 88%,#000)}
+@media(max-width:1099px){body.leyendo:has(.pagina) #fondo{opacity:.18;-webkit-mask-image:none;mask-image:none}}
+
+/* ---------- cabecera ---------- */
+.barra-sup{position:fixed;top:0;left:0;right:0;z-index:30;background:color-mix(in srgb,var(--fondo) 85%,transparent);backdrop-filter:blur(6px)}
+.barra-sup>div{max-width:var(--ancho);margin:0 auto;padding:14px 20px;display:flex;align-items:center;gap:24px}
+.logo{display:flex;gap:10px;align-items:center;margin-right:auto;font:700 18px var(--titulo)}
+/* logo: Spider-Man encapuchado; el mismo dibujo es icono.svg, el de la pestaña */
+.logo-ico{display:grid;place-items:center;width:38px;height:38px;transform-origin:50% 0}
+.logo-ico svg{display:block;overflow:visible}
+.logo:hover .logo-ico{animation:colgar 1.1s ease-in-out}
+.logo-ico .mirada{transform-box:fill-box;transform-origin:center;transition:transform .25s}
+.logo:hover .mirada{transform:scaleY(.6)}
+@keyframes colgar{20%{transform:rotate(13deg)}45%{transform:rotate(-9deg)}70%{transform:rotate(5deg)}88%{transform:rotate(-2deg)}}
+#nav{display:flex;gap:26px}
+#nav a{font-size:13px;color:var(--suave);transition:color .2s,text-shadow .2s}
+#nav a:hover,#nav a.activo{color:var(--acento);text-shadow:0 0 10px var(--acento)}
+/* sobre fondo claro el brillo solo emborrona */
+:root[data-tema="claro"] :is(#nav a){text-shadow:none!important}
+#menu{display:none}
+#idioma{display:flex;gap:8px;font-size:13px;color:var(--suave)}
+#idioma b{font-weight:400;transition:color .2s}
+#idioma b.on{color:var(--texto);box-shadow:0 2px var(--acento)}
+#idioma:hover b{color:var(--texto)}
+
+/* ---------- interruptor de tema: de noche cuelga una araña; de día, Spider-Man de cabeza (tema.js) ---------- */
+#tema{flex:none;display:grid;place-items:center;width:52px;height:40px;color:var(--texto)}
+#tema svg{width:40px;height:40px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;overflow:visible;transform-origin:50% -60%;animation:mecer 4.2s ease-in-out infinite}
+#tema .hilo{stroke:var(--suave);stroke-width:1.1}
+#tema .lleno{fill:currentColor;stroke:none}
+#tema .rojo{fill:var(--alerta);stroke:none}
+#tema .mirada{transform-box:fill-box;transform-origin:center;transition:transform .2s}
+#tema:hover .mirada{transform:scaleY(.55)}
+@keyframes mecer{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+
+/* cambio de tema: la página se recorta (tema.js) y #capa dibuja encima */
+#capa{position:fixed;inset:0;z-index:70;pointer-events:none}
+.cambiando #capa{view-transition-name:capa}
+/* los textos cambian de color de golpe: el efecto ya hace la transición */
+.cambiando :is(body,#vista *,#nav a,#idioma b,footer *,#subir){transition:none!important}
+::view-transition{pointer-events:none}
+::view-transition-old(*),::view-transition-new(*),::view-transition-group(*){animation:none;mix-blend-mode:normal}
+
+/* ---------- portada: texto a la izquierda, Spider-Man hacker a la derecha ---------- */
+#inicio{position:relative;height:100vh;min-height:540px;overflow:hidden}
+#retrato{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;-webkit-mask-image:linear-gradient(#000 93%,#0000);mask-image:linear-gradient(#000 93%,#0000)}
+.portada{position:absolute;inset:0;z-index:1;max-width:var(--ancho);margin:0 auto;padding:70px 20px 90px;display:flex;flex-direction:column;justify-content:center;pointer-events:none}
+.portada>*{max-width:min(440px,38vw)}
+.portada h1{font:700 clamp(84px,13vw,176px)/.95 var(--titulo);letter-spacing:-.05em;margin-left:-.04em}
+.lema{margin-top:20px;color:var(--suave)}
+.voz{margin-top:36px;min-height:3.4em;font-size:18px}
+.voz::after{content:"▌";color:var(--alerta)}
+
+/* aparición al bajar */
+.rev{opacity:0;transform:translateY(22px);transition:opacity .6s,transform .6s,color .2s,padding .2s}
+.rev.ver{opacity:1;transform:none}
+
+/* ---------- páginas ---------- */
+main{max-width:860px;margin:0 auto;padding:40px 20px}
+h2{font:700 24px/1.3 var(--titulo);margin-bottom:16px}
+.pagina{padding-top:110px;min-height:75vh}
+.pagina h1{font:700 clamp(32px,5vw,46px)/1.15 var(--titulo);letter-spacing:-.02em;margin:12px 0}
+.pagina h2{margin:40px 0 12px}
+.pagina p{margin:10px 0}
+.pagina p.migas{margin:0}
+.migas{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--suave);flex-wrap:wrap}
+.migas a:hover{color:var(--acento)}
+.sub,.temas{font-size:13px;color:var(--suave)}
+.temas{margin-top:14px}
+.grande{font-size:18px}
+
+#busca{width:100%;margin:18px 0 10px;background:none;border:0;border-bottom:1px solid var(--suave);border-radius:0;color:inherit;font:inherit;padding:10px 0}
+#busca::placeholder{color:var(--suave);opacity:1}
+#busca:focus{outline:0;border-color:var(--acento);box-shadow:0 1px var(--acento)}
+
+/* ---------- el recorrido: la figura se queda y, al bajar, cambia con el texto (inicio y writeups) ---------- */
+.oculto-visual{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.recorrido{height:calc(140vh + (var(--n) - 1)*80vh)}
+.recorrido #inicio{position:sticky;top:0}
+.tramo{opacity:0;translate:0 26px;transition:opacity .28s,translate .28s}
+.tramo.on{opacity:1;translate:none;transition:opacity .5s .16s,translate .6s .16s cubic-bezier(.2,.9,.3,1)}
+.tramo:not(.on) *{pointer-events:none}
+.tramo .nombre{margin:0 0 0 -.04em;font:700 min(150px,calc(41vw/(var(--l)*.55)))/1 var(--titulo);letter-spacing:-.05em;max-width:none;white-space:nowrap}
+.nota{margin-bottom:10px;font-size:13px;color:var(--suave)}
+.tramo .grande{margin-top:18px;font-size:19px;line-height:1.6;text-wrap:pretty}
+.ir{display:block;width:fit-content;margin-top:20px;color:var(--acento);font-size:14px;pointer-events:auto}
+.ir+.ir{margin-top:8px}
+.ir:hover{text-decoration:underline;text-underline-offset:4px}
+.marcas{position:absolute;z-index:2;left:max(20px,calc((100vw - var(--ancho))/2 + 20px));bottom:34px;max-width:min(470px,44vw);display:flex;flex-wrap:wrap;gap:2px 18px}
+.marcas button{padding:4px 0;font-size:13px;color:var(--suave);transition:color .2s}
+.marcas button:hover{color:var(--texto)}
+.marcas button.on{color:var(--acento);box-shadow:0 1px var(--acento)}
+.alalista{padding:4px 0;font-size:13px;color:var(--texto);pointer-events:auto}
+.alalista:hover{color:var(--acento)}
+.enmovil{display:none;width:fit-content}
+
+/* ---------- páginas anchas: writeups, proyectos y about. Se alinean con el logo; a la derecha queda el sitio de Zeus ---------- */
+main.ancha{max-width:var(--ancho);padding-left:20px;padding-right:20px}
+.ancha>*{max-width:945px}
+@media(min-width:1560px){.ancha>*{max-width:none}}   /* aquí la camita de Zeus queda fuera de la columna */
+.ancha p{text-wrap:pretty}
+.pagina.ancha h1{margin:0 0 6px;font-size:clamp(40px,6vw,64px);letter-spacing:-.035em}
+.ancha .grande{font-size:19px;line-height:1.65}
+.ancha .medio{max-width:760px}
+/* las telarañas quedan a los lados y casi se apagan detrás del texto */
+body:has(.pagina.ancha) #fondo{-webkit-mask-image:linear-gradient(90deg,#000 3%,#0002 9% 74%,#000 90%);mask-image:linear-gradient(90deg,#000 3%,#0002 9% 74%,#000 90%)}
+#todos{padding-top:70px}
+#todos h2{font-size:26px;margin:0}
+.fila{display:grid;grid-template-columns:130px minmax(0,1fr) auto;gap:20px;align-items:baseline;padding:15px 0;border-bottom:1px solid var(--linea-b4)}
+.fila[hidden]{display:none}
+.fila b{font:700 19px/1.4 var(--titulo);transition:color .2s}
+.fila span{font-size:14px;color:var(--suave);line-height:1.6;transition:color .2s}
+.fila em{font-style:normal;font-size:13px;color:var(--suave);white-space:nowrap}
+.fila:hover b{color:var(--acento)}
+.fila:hover span{color:var(--texto)}
+
+/* proyectos: el escudo vivo y la portada de noche y de día */
+.pieza{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:56px;align-items:center;padding:46px 0}
+.pieza+.pieza{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);border-top:1px solid var(--linea-b4)}
+.pieza+.pieza .foto{order:1}
+.pagina .pieza h2{font-size:34px;letter-spacing:-.02em;margin:0 0 6px}
+.pieza p{font-size:16px;color:var(--suave)}
+.viva{position:relative;aspect-ratio:1/1;max-height:460px;width:100%}
+.viva #retrato{-webkit-mask-image:none;mask-image:none}
+.compara{position:relative;overflow:hidden;border:1px solid var(--linea-b4)}
+.compara img{display:block;width:100%;height:auto}
+.compara img+img{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--c)) 0 0)}
+.compara i{position:absolute;top:0;bottom:0;left:var(--c);width:2px;margin-left:-1px;background:#ff3b40}
+.compara i::after{content:"‹ ›";position:absolute;top:50%;left:50%;translate:-50% -50%;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#ff3b40;color:#0b0b0d;font:700 17px var(--titulo)}
+.compara input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+.compara:focus-within{outline:2px solid var(--acento);outline-offset:3px}
+
+/* about: el hilo lo dibuja hilo.js */
+.redes{display:flex;flex-wrap:wrap;gap:6px 24px;font-size:14px;color:var(--suave)}
+.pagina .redes{margin-top:18px}
+.redes a{color:var(--texto);border-bottom:1px solid var(--suave)}
+.redes a:hover{color:var(--acento);border-color:var(--acento)}
+.hilado{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:64px;margin:50px 0}
+.hitos{list-style:none;position:relative;padding:0 0 96px}
+.hitos canvas{position:absolute;left:-14px;top:-8px;width:120px;height:calc(100% + 8px);pointer-events:none}
+.hitos li{position:relative;padding:0 0 34px 58px;transition:transform .35s}
+.hitos time{display:block;font-size:13px;color:var(--suave)}
+.hitos b{display:block;font:700 21px/1.35 var(--titulo);transition:color .3s}
+.hitos span{font-size:14px;color:var(--suave)}
+.hitos li.ahora{transform:translateX(7px)}
+.hitos li.ahora b{color:var(--acento)}
+.pagina .lado h2{margin:34px 0 8px;font-size:20px}
+.pagina .lado h2:first-child{margin-top:0}
+.cert{display:grid;grid-template-columns:150px minmax(0,1fr);gap:18px;align-items:baseline;padding:12px 0;border-bottom:1px solid var(--linea-b4);font-size:14px;color:var(--suave)}
+.pagina .cert{margin:0}
+.cert b{font:700 17px/1.4 var(--titulo);color:var(--texto)}
+.insignias{display:flex;flex-wrap:wrap;gap:14px}
+.insignias img{display:block;height:52px}
+.pagina .legal{font-size:13px;color:var(--suave);max-width:70ch;margin-top:34px}
+
+/* ---------- writeup ---------- */
+.lectura{overflow-wrap:anywhere}
+.acciones{margin:12px 0 26px}
+.acciones button{display:flex;gap:8px;align-items:center;color:var(--suave);font-size:13px}
+.acciones button:hover,.codigo button:hover{color:var(--acento)}
+/* texto alineado con el logo; índice a la derecha, alineado con el borde de la cabecera */
+main.lectura{max-width:var(--ancho);display:grid;grid-template-columns:minmax(0,720px) 240px;justify-content:space-between}
+.texto{grid-area:1/1}
+.cuerpo>h2{scroll-margin-top:80px}
+#indice{grid-area:1/2;position:sticky;top:110px;align-self:start;font-size:13px;line-height:1.4}
+#indice summary{list-style:none;display:flex;gap:12px;align-items:baseline;padding-bottom:12px}
+#indice summary::-webkit-details-marker{display:none}
+#indice summary span{font:700 15px var(--titulo)}
+#indice summary em{display:none}
+#indice small{margin-left:auto;font-size:13px;color:var(--suave)}
+/* sin barra de scroll: se desvanece arriba y abajo, y sigue solo la lectura; deja libre la camita de Zeus */
+#indice .lista{position:relative;max-height:calc(100vh - 290px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:6px 0;border-left:1px solid var(--linea-b4);-webkit-mask-image:linear-gradient(#0000,#000 14px calc(100% - 22px),#0000);mask-image:linear-gradient(#0000,#000 14px calc(100% - 22px),#0000)}
+#indice .lista>i{position:absolute;left:0;top:0;width:2px;background:var(--acento);transition:transform .35s cubic-bezier(.3,1.2,.5,1),height .35s}
+#indice button{display:block;width:100%;padding:5px 0 5px 16px;text-align:left;color:var(--suave);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .2s,transform .2s}
+#indice button:hover{color:var(--texto);transform:translateX(3px)}
+#indice button.on{color:var(--acento)}
+@media(min-width:1100px){#indice summary{pointer-events:none}}
+.ancla{margin-left:8px;opacity:0;transition:opacity .2s;color:var(--suave)}
+h2:hover .ancla,.ancla:focus-visible{opacity:1}
+.codigo{--acento:var(--acento-osc);margin:18px 0;border-left:2px solid var(--acento);background:var(--codigo);color:#e4e4e7}
+.codigo>div{display:flex;justify-content:space-between;align-items:center;padding:10px 16px 0;font-size:13px;color:#9b9ba6}
+.codigo button{display:flex;gap:6px;align-items:center}
+.codigo pre{padding:10px 16px 16px;overflow-x:auto;overflow-wrap:normal;font:14px/1.6 'Space Mono',monospace}
+
+/* contenido importado del blog: títulos, tablas, avisos, capturas y sintaxis */
+.entrada{font-size:17px}
+.aviso{color:var(--suave);font-size:13px;border-left:1px solid var(--suave);padding-left:12px}
+.banner{display:block;width:100%;height:auto;margin:0 0 24px}
+.banner.ctf{aspect-ratio:1200/630}
+.banner.htb{width:120px;height:120px;object-fit:contain}
+.cuerpo h3{margin:30px 0 8px}
+.cuerpo :is(ul,ol){margin:12px 0;padding-left:24px}
+.cuerpo li{margin:6px 0}
+.cuerpo li::marker{color:var(--suave)}
+.cuerpo hr{border:0;border-top:1px solid var(--linea-b4);margin:36px 0}
+.cuerpo a{color:var(--acento)}
+.cuerpo a:hover{text-shadow:0 0 10px var(--acento)}
+.cuerpo p>img{display:block;max-width:100%;height:auto;margin:20px 0;border:1px solid var(--linea-b4)}
+.cuerpo a>img{display:inline-block;max-width:100%;height:auto;margin:6px 12px 6px 0;vertical-align:middle}
+.cuerpo :not(pre)>code{font-size:.92em;padding:1px 5px;background:color-mix(in srgb,var(--acento) 12%,var(--fondo));color:color-mix(in srgb,var(--acento) 45%,var(--texto))}
+.cuerpo blockquote{margin:18px 0;padding:10px 16px;border-left:2px solid var(--suave);background:color-mix(in srgb,var(--suave) 9%,var(--fondo));font-size:14px}
+.cuerpo blockquote.prompt-tip{border-color:var(--acento)}
+.cuerpo blockquote.prompt-warning{border-color:var(--alerta)}
+.tabla{overflow-x:auto;margin:18px 0}
+.tabla table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.5;overflow-wrap:normal}
+.tabla :is(th,td){text-align:left;padding:9px 14px 9px 0;border-bottom:1px solid var(--linea-b4);vertical-align:top}
+.tabla th{color:var(--suave);font-weight:400;font-size:13px}
+.formula{margin:20px 0!important;text-align:center;font-size:17px}
+.caballero{display:block;width:100%;height:360px;border:1px solid var(--linea-b4);background:#0d0b14;margin:20px 0}
+.codigo :is(.k,.kc,.kd,.kn,.kr,.kt,.ow,.nb,.nt){color:#fff;font-weight:700}
+.codigo :is(.s,.s1,.s2,.sb,.sd,.se,.sh,.si,.sx,.sa){color:#b9b9c2}
+.codigo :is(.c,.c1,.cm,.cp,.ch){color:#8b8b96;font-style:italic}
+
+/* ---------- progreso, transición, subir y pie ---------- */
+#progreso{position:fixed;top:0;left:0;right:0;height:2px;z-index:40}
+#progreso i{display:block;height:100%;width:0;background:var(--acento);transition:width .12s}
+#transicion{position:fixed;inset:0;width:100%;height:100%;z-index:50;pointer-events:none;background:var(--fondo);opacity:0}
+#subir{position:fixed;right:16px;bottom:16px;z-index:37;padding:9px;background:var(--fondo);border:1px solid var(--linea-b4);color:var(--suave);transition:color .2s,border-color .2s}
+#subir:hover{color:var(--acento);border-color:var(--acento)}
+/* cierre: la frase, con cada palabra encendiéndose por turno, y una señal que cruza la línea */
+footer{position:relative;margin-top:60px;padding:84px 24px 96px;text-align:center;font-size:13px;color:var(--suave);overflow:hidden;background:radial-gradient(60% 90% at 50% 0,color-mix(in srgb,var(--acento) 13%,transparent),transparent)}
+footer::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--linea-b4) 20% 80%,transparent)}
+footer::after{content:"";position:absolute;top:0;left:0;width:160px;height:1px;background:linear-gradient(90deg,transparent,var(--acento));animation:senal 8s linear infinite}
+.frase{margin-bottom:22px;font:700 clamp(21px,3.4vw,36px)/1.3 var(--titulo);letter-spacing:-.02em}
+.frase span{animation:encender 8s ease-in-out infinite}
+.frase span:nth-child(2){animation-delay:2s}
+.frase span:nth-child(3){animation-delay:4s}
+.frase span:nth-child(4){animation-delay:6s}
+footer a{color:var(--texto);transition:color .2s}
+footer a:hover{color:var(--acento)}
+@keyframes senal{from{transform:translateX(-160px)}to{transform:translateX(100vw)}}
+@keyframes encender{0%,25%,100%{color:inherit}8%,17%{color:var(--acento)}}
+
+/* ---------- pantallas chicas ---------- */
+@media(max-width:1099px){
+  main.lectura{display:block;max-width:760px}
+  .cuerpo>h2{scroll-margin-top:124px}
+  #indice{top:57px;z-index:20;margin:0 -20px 26px;background:var(--fondo);border-bottom:1px solid var(--linea-b4)}
+  #indice summary{padding:11px 20px;cursor:pointer}
+  #indice summary em{display:block;flex:1;min-width:0;font-style:normal;color:var(--acento);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #indice summary::after{content:"▾";color:var(--suave);transition:rotate .2s}
+  #indice details[open] summary::after{rotate:180deg}
+  /* la lista flota sobre el texto: abrirla o plegarla no mueve la página */
+  #indice .lista{position:absolute;top:100%;left:0;right:0;max-height:55vh;padding:8px 20px 12px;background:var(--fondo);border:0;border-bottom:1px solid var(--linea-b4);box-shadow:0 18px 30px #0005;-webkit-mask-image:none;mask-image:none}
+  #indice .lista>i{left:20px}
+}
+/* entre 1100 y 1290 px el texto llega al borde: el rayo se pasa a la derecha */
+@media(min-width:1100px) and (max-width:1290px){body.leyendo #zrayo{left:auto;right:12px;bottom:62px}}
+@media(max-width:899px){
+  /* la figura arriba, texto abajo; el hueco inferior es de Zeus y su camita */
+  .portada{justify-content:flex-end;padding-bottom:clamp(112px,21vh,184px)}
+  .portada>*{max-width:440px}
+  .portada h1{font-size:clamp(72px,22vw,120px)}
+  .lema{margin-top:10px}
+  .voz{margin-top:14px;font-size:16px}
+  .tramo .nombre{font-size:min(84px,calc(88vw/(var(--l)*.56)))}
+  .tramo .grande{font-size:16px;margin-top:10px}
+  .tramo .ir{margin-top:10px}
+  body:has(.pagina.ancha) #fondo{opacity:.25;-webkit-mask-image:none;mask-image:none}
+  .hilado{grid-template-columns:minmax(0,1fr);gap:10px;margin:36px 0}
+  .pieza,.pieza+.pieza{grid-template-columns:minmax(0,1fr);gap:26px;padding:32px 0}
+  .pieza+.pieza .foto{order:0}
+  .viva{max-height:380px}
+  footer{padding-bottom:215px}   /* sitio para Zeus y su camita */
+  #retrato{-webkit-mask-image:linear-gradient(#000 48%,#0000 62%);mask-image:linear-gradient(#000 48%,#0000 62%)}
+}
+/* aquí la camita y el rayo quedan sobre el índice de portadas: se avanza bajando o con las flechas */
+@media(max-width:1099px){.marcas{display:none}.enmovil{display:block;margin-top:4px}}
+/* celular muy chico: la figura se desvanece antes de llegar al nombre */
+@media(max-width:899px) and (max-height:640px){.recorrido #retrato{-webkit-mask-image:linear-gradient(#000 24%,#0000 40%);mask-image:linear-gradient(#000 24%,#0000 40%)}}
+/* móvil acostado: el rayo queda a la altura del texto */
+@media(max-width:899px) and (max-height:560px){.portada{padding-left:56px}}
+@media(max-width:600px){
+  .barra-sup>div{gap:16px}
+  #menu{display:block}
+  #menu .icono{width:23px;height:23px}
+  #nav{display:none;position:absolute;top:100%;left:0;right:0;flex-direction:column;gap:14px;background:var(--fondo);padding:16px 20px;border-bottom:1px solid var(--linea-b4)}
+  #nav.abierto{display:flex}
+  .fila{grid-template-columns:minmax(0,1fr) auto;gap:2px 14px}
+  .fila span{grid-column:1/-1;grid-row:2}
+  .cert{grid-template-columns:130px minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.barra-sup *,.barra-sup ::before,#indice *,footer *,footer::after{animation:none!important;transition:none!important}}
+
+/* ---------- mascota: Zeus ---------- */
+#zeus{position:fixed;bottom:2px;left:0;width:172px;z-index:35;pointer-events:none}
+#zeus button{background:none;border:0;padding:0;cursor:pointer;color:var(--suave);pointer-events:auto}
+#zeus .cuerpo{display:block;width:100%}
+/* solo el dibujo recibe clics; el hueco transparente deja pasar a lo que hay detrás */
+#zeus:not(.oculto) .cuerpo{pointer-events:none}
+#zeus:not(.oculto) .cuerpo svg *{pointer-events:visiblePainted}
+#zeus:not(.oculto) .cuerpo .sombra{pointer-events:none}
+#zeus svg{display:block;width:100%;height:auto;overflow:visible;transform-origin:50% 96%}
+#zeus p{position:absolute;bottom:100%;left:30px;width:max-content;max-width:200px;font-size:11px;line-height:1.5;background:var(--fondo);border:1px solid var(--acento);border-radius:8px;padding:5px 9px;opacity:0;transition:opacity .25s}
+#zeus.izq p{left:auto;right:30px}
+#zeus p.ver{opacity:1}
+#zeus .ocultar{position:absolute;top:0;right:-4px;opacity:0;font-size:15px}
+#zeus:hover .ocultar,#zeus .ocultar:focus-visible{opacity:1}
+@media(hover:none){#zeus .ocultar{opacity:.7}}
+/* poses */
+#zeus .depie,#zeus .echado,#zeus .sentado{display:none}
+#zeus[data-estado="sentado"] .sentado,#zeus[data-estado="corriendo"] .depie,#zeus[data-estado="dormido"] .echado{display:inline}
+#zeus .cabeza{transform-origin:142px 82px;transform:rotate(var(--giro,0deg));transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+#zeus .pupila{transform:translate(var(--ox,0px),var(--oy,0px));transition:transform .1s}
+#zeus .parpado{transform:scaleY(0);animation:z-parpadea 4.5s infinite}
+#zeus .cerrado,#zeus .feliz,#zeus .boca-abierta,#zeus .zboca,#zeus .zzz{display:none}
+#zeus.con-juguete .zboca{display:inline;cursor:grab}
+/* sentado: respira, mece la cola y las orejas */
+#zeus .cola{animation:z-cola 1.1s ease-in-out infinite alternate}
+#zeus .pluma{animation:z-pluma 1.1s ease-in-out -.75s infinite alternate}   /* el penacho llega un poco después */
+#zeus .oreja{animation:z-oreja-quieta 3.4s ease-in-out infinite alternate}
+#zeus .o2{animation-delay:-1.7s}
+#zeus[data-estado="sentado"] .giro{transform-origin:100px 176px;animation:z-respira 2.6s ease-in-out infinite}
+#zeus[data-estado="sentado"] .cabeza{animation:z-asiente 2.6s ease-in-out infinite}
+#zeus[data-estado="sentado"].g-ladea .cabeza{animation:none;transform:rotate(13deg)}
+#zeus[data-estado="sentado"].g-ladea-2 .cabeza{animation:none;transform:rotate(-12deg)}
+#zeus[data-estado="sentado"].g-olfatea .cabeza{animation:z-olfatea 1.5s ease-in-out}
+#zeus[data-estado="sentado"].g-sacude .giro{animation:z-sacudida .62s ease-in-out}
+#zeus[data-estado="sentado"].g-sacude .o1{animation:z-sacude .12s ease-in-out 5}
+#zeus[data-estado="sentado"].g-sacude .o2{animation:z-sacude .12s ease-in-out 5 reverse}
+/* bosteza: echa la cabeza atrás, cierra los ojos y abre bien la boca */
+#zeus[data-estado="sentado"].g-bosteza .cabeza{animation:z-bosteza 1.3s ease-in-out}
+#zeus[data-estado="sentado"].g-bosteza .boca-abierta{display:inline;animation:z-boca 1.3s ease-in-out}
+#zeus[data-estado="sentado"].g-bosteza .boca-cerrada{display:none}
+#zeus[data-estado="sentado"].g-bosteza .parpado{animation:z-ojos 1.3s ease-in-out}
+#zeus.g-jadea[data-estado="sentado"] .boca-abierta{display:inline}
+#zeus.g-jadea .lengua,#zeus[data-estado="corriendo"] .lengua{animation:z-jadeo .28s ease-in-out infinite alternate}
+#zeus.g-oreja[data-estado="sentado"] .o1{animation:z-sacude .28s ease-in-out 3}
+#zeus.g-cola :is(.cola,.pluma){animation-duration:.2s}
+/* carrera: patas, cuerpo, orejas y cola los mueve galopar() en mascota.js según lo que avanza */
+#zeus[data-estado="corriendo"] .giro{transform-origin:96px 130px}
+#zeus[data-estado="corriendo"] :is(.cabeza,.cola,.pluma,.oreja){animation:none;transition:none}
+#zeus .sombra{transform-origin:100px 177px}
+#zeus[data-estado="corriendo"] .boca-abierta,#zeus.ladra .boca-abierta{display:inline}
+#zeus.ladra .cola{animation:z-cola .16s ease-in-out infinite alternate}
+/* dormido */
+#zeus[data-estado="dormido"]{bottom:8px}
+#zeus[data-estado="dormido"] .cabeza{transform:translate(12px,60px) rotate(8deg)}
+#zeus[data-estado="dormido"] .parpado{transform:scaleY(1);animation:none}
+#zeus[data-estado="dormido"] .cerrado{display:inline}
+#zeus[data-estado="dormido"] .cola{animation:none}
+#zeus[data-estado="dormido"] .oreja{animation:none}
+#zeus[data-estado="dormido"] .giro{transform-origin:100px 176px;animation:z-ronca 3.8s ease-in-out infinite}
+#zeus[data-estado="dormido"] .zzz{display:block;position:absolute;right:4px;top:30px;color:var(--acento);font-style:normal}
+#zeus .zzz i{display:inline-block;margin-left:2px;opacity:0;animation:z-zzz 2.4s infinite}
+#zeus .zzz i:nth-child(2){animation-delay:.6s;font-size:1.3em}
+#zeus .zzz i:nth-child(3){animation-delay:1.2s;font-size:1.6em}
+/* camita y juguete */
+#cama{position:fixed;right:72px;bottom:4px;width:156px;z-index:33;pointer-events:none}
+#cama svg{display:block;width:100%}
+#zanahoria{position:fixed;bottom:6px;width:46px;z-index:36;background:none;border:0;padding:0;cursor:pointer}
+#zanahoria[hidden],#cama[hidden]{display:none}
+#zanahoria svg{display:block;width:100%}
+#zeus.oculto{width:96px;left:48px!important}
+#zeus.oculto svg{filter:none;opacity:.9}
+#zeus.oculto p,#zeus.oculto .ocultar{display:none}
+@keyframes z-cola{from{transform:rotate(-10deg)}to{transform:rotate(12deg)}}
+@keyframes z-pluma{from{transform:rotate(-12deg)}to{transform:rotate(12deg)}}
+@keyframes z-olfatea{0%,100%{transform:none}18%,82%{transform:translate(5px,7px) rotate(9deg)}30%,50%,70%{transform:translate(6px,5px) rotate(7deg)}40%,60%{transform:translate(6px,8px) rotate(10deg)}}
+@keyframes z-sacudida{0%,100%{transform:none}15%,45%,75%{transform:rotate(-3.5deg) scaleX(.98)}30%,60%,90%{transform:rotate(3.5deg) scaleX(1.02)}}
+@keyframes z-bosteza{0%,100%{transform:none}35%,70%{transform:rotate(-13deg) translateY(-2px)}}
+@keyframes z-boca{0%,100%{transform:scaleY(.1)}35%,70%{transform:scaleY(1.25)}}
+@keyframes z-ojos{0%,100%{transform:scaleY(0)}30%,75%{transform:scaleY(1)}}
+@keyframes z-meneo{from{transform:rotate(-1.3deg)}to{transform:rotate(1.3deg) translateY(-1px)}}
+@keyframes z-patita{to{transform:rotate(-20deg) translateY(-5px)}}
+@keyframes z-respira{50%{transform:scale(1.008,1.018)}}
+@keyframes z-ronca{50%{transform:scale(1.015,1.045)}}
+@keyframes z-asiente{50%{translate:0 1.5px}}
+@keyframes z-oreja-quieta{from{transform:rotate(-2deg)}to{transform:rotate(2.5deg)}}
+@keyframes z-sacude{50%{transform:rotate(17deg)}}
+@keyframes z-jadeo{to{transform:scaleY(.72)}}
+@keyframes z-parpadea{0%,93%,100%{transform:scaleY(0)}96%{transform:scaleY(1)}}
+@keyframes z-zzz{20%{opacity:1}100%{opacity:0;transform:translateY(-22px)}}
+@media(max-width:900px){#zeus{width:136px;bottom:50px}#zeus[data-estado="dormido"]{bottom:54px}#cama{right:auto;left:6px;bottom:52px;width:122px}#zanahoria{bottom:54px;width:34px}}
+@media(prefers-reduced-motion:reduce){#zeus *{animation:none!important;transition:none!important}}
+
+/* menú de Zeus */
+/* dormido: todo más abajo, para no tapar el texto de la portada */
+#zeus[data-estado="dormido"] p{display:none}
+#zeus[data-estado="dormido"] .zzz{top:40%}
+#zmenu{position:fixed;z-index:38;display:flex;flex-direction:column;min-width:160px;background:var(--fondo);border:1px solid var(--acento);border-radius:8px;padding:6px;font-size:12px}
+#zmenu[hidden]{display:none}
+#zmenu b{padding:2px 8px 6px;color:var(--acento)}
+#zmenu button{background:none;border:0;border-radius:4px;color:var(--texto);font:inherit;text-align:left;padding:7px 8px;cursor:pointer}
+#zmenu button:hover,#zmenu button:focus-visible{background:color-mix(in srgb,var(--acento) 15%,transparent);outline:none}
+
+/* sueña con comida: nube al costado, hacia el lado donde hay sitio */
+#zeus .sueno{display:none;position:absolute;bottom:22%;left:88%;width:230px;pointer-events:none}
+#zeus.izq .sueno{left:auto;right:88%}
+#zeus .sueno .rastro-der,#zeus.izq .sueno .rastro-izq{display:none}
+#zeus.izq .sueno .rastro-der{display:inline}
+#zeus[data-estado="dormido"] .sueno{display:block;animation:z-nube .7s ease-out}
+#zeus .comida{animation:z-aparece .5s backwards cubic-bezier(.3,1.6,.5,1),z-flota 2.4s ease-in-out infinite alternate}
+#zeus .vapor path{animation:z-vapor 2.4s ease-in-out infinite}#zeus .vapor path:nth-child(2){animation-delay:-.8s}#zeus .vapor path:nth-child(3){animation-delay:-1.6s}
+@keyframes z-vapor{0%{opacity:0;translate:0 3px}45%{opacity:1}100%{opacity:0;translate:0 -4px}}
+@keyframes z-nube{from{opacity:0;transform:translateY(14px) scale(.7)}}
+@keyframes z-aparece{from{opacity:0;scale:0}}
+@keyframes z-flota{from{translate:0 -3px;rotate:-6deg}to{translate:0 3px;rotate:6deg}}
+@media(max-width:900px){#zeus .sueno{width:170px}}
+
+/* boca abierta: baja la mandíbula y se esconde la sonrisa cerrada */
+#zeus[data-estado="corriendo"] .boca-cerrada,#zeus.ladra .boca-cerrada,#zeus.g-jadea[data-estado="sentado"] .boca-cerrada{display:none}
+#zeus .boca-abierta{animation:z-abre .22s ease-out}
+#zeus.con-juguete .lengua{display:none}
+@keyframes z-abre{from{transform:scaleY(.2)}}
+
+#zanahoria.en-cama{bottom:14px}
+@media(max-width:900px){#zanahoria.en-cama{bottom:60px}}
+
+/* camita: imagen renderizada del modelo 3D (camita-3d) */
+#cama,#cama-frente{position:fixed;right:58px;bottom:2px;width:190px;pointer-events:none;filter:drop-shadow(0 3px 5px #000a)}
+#cama{z-index:33}
+#cama-frente{z-index:35;display:none;filter:none}
+#cama img,#cama-frente img{display:block;width:100%;height:auto}
+/* capas: fondo de la camita (33), zanahoria (34), Zeus y el borde delantero (35); corriendo pasa por delante (36) */
+body:has(#zeus.en-cama,#zanahoria.en-cama:not([hidden])) #cama-frente{display:block}
+#zeus[data-estado="corriendo"]{z-index:36}
+#zeus.en-cama[data-estado="sentado"]{bottom:22px}
+#zeus.en-cama[data-estado="sentado"] :is(.cola,.sombra){display:none}   /* quedarían asomando por debajo */
+#zeus[data-estado="dormido"]{bottom:17px}
+#zanahoria.en-cama{bottom:40px;z-index:34}
+@media(max-width:900px){#cama,#cama-frente{right:auto;left:4px;bottom:46px;width:132px}#zeus[data-estado="dormido"]{bottom:56px}#zanahoria.en-cama{bottom:66px}}
+/* rayo de Zeus: menú fijo abajo a la izquierda */
+#zrayo{position:fixed;left:3px;bottom:12px;z-index:37;width:40px;height:40px;padding:8px;border-radius:50%;background:var(--fondo);border:1px solid var(--acento);color:var(--acento);cursor:pointer}
+#zrayo svg{display:block;width:100%;height:100%;pointer-events:none}
+@media(max-width:900px){#zrayo{left:3px;bottom:4px}}
+/* el sueño sale de su cabecita: hacia la izquierda si está a la derecha, y al revés */
+#zeus .sueno{left:calc(74% - 10px);right:auto;bottom:52%}
+#zeus.izq .sueno{left:auto;right:calc(26% - 10px)}
+#zeus .sueno .rastro-der,#zeus.izq .sueno .rastro-izq{display:none}
+#zeus .sueno .rastro-izq,#zeus.izq .sueno .rastro-der{display:inline}
+#zeus.izq .sueno .rastro-izq{display:none}
+#zeus .sueno .rastro-lado{display:none}
+/* en el celular, más pequeña y a la derecha de la camita: así no tapa el último writeup */
+@media(max-width:600px),(max-width:900px) and (max-height:500px){
+  #zeus .sueno,#zeus.izq .sueno{width:122px;left:164px;right:auto;bottom:-37px;overflow:visible}
+  #zeus .sueno :is(.rastro-izq,.rastro-der){display:none!important}#zeus .sueno .rastro-lado{display:inline}
+}
+
+/* leyendo un writeup: Zeus duerme en su camita, sin sueños que tapen el texto; sin margen libre, no se muestra */
+body.leyendo #zeus[data-estado] .sueno{display:none}
+@media(max-width:1099px){body.leyendo :is(#zeus,#cama,#cama-frente,#zanahoria,#zrayo){visibility:hidden}}
+
+/* ---------- caricias: la mano de Spider-Man (mano.js) ---------- */
+#mano{--m:92px;position:fixed;left:0;top:0;width:var(--m);margin:calc(var(--m)*-.967) 0 0 calc(var(--m)*-.5);transform-origin:50% 77.3%;z-index:37;pointer-events:none;opacity:0;transition:opacity .2s;will-change:transform}
+#mano.ver{opacity:1}
+#mano svg{display:block;width:100%;overflow:visible;filter:drop-shadow(0 3px 4px #0005)}
+#mano.rasca .dedo{animation:rascar .2s ease-in-out infinite alternate}
+#mano.rasca .d3{animation-delay:-.07s}#mano.rasca .d4{animation-delay:-.13s}#mano.rasca .d5{animation-delay:-.18s}#mano.rasca .d1{animation-duration:.4s}
+@keyframes rascar{from{transform:rotate(-3deg) scaleY(1.02)}to{transform:rotate(5deg) scaleY(.9)}}
+#zeus.con-mano .cuerpo svg *{cursor:none}
+#zeus.con-mano.con-juguete .zboca *{cursor:grab}
+#zeus p{transition:opacity .25s,translate .25s}
+#zeus.con-mano p{translate:0 -50px}   /* el globo deja sitio al brazo */
+.corazon{position:fixed;left:-7px;top:-7px;width:14px;height:14px;z-index:38;pointer-events:none}
+.corazon svg{display:block;fill:var(--acento)}
+/* le gusta: ojos contentos, mejillas, menea la cola y el cuerpo; con mucho mimo, mueve la patita */
+#zeus .mejillas{opacity:0;transition:opacity .4s}
+#zeus.mimo .mejillas{opacity:.5}
+#zeus.mimo .parpado{animation:none;transform:scaleY(1)}
+#zeus.mimo .feliz{display:inline}
+#zeus.mimo .cerrado{display:none}
+#zeus.mimo[data-estado="sentado"] .cabeza{animation:none;transition:none;transform:none}
+#zeus.mimo[data-estado="sentado"] .giro{animation:z-meneo .17s ease-in-out infinite alternate}
+#zeus.mimo[data-estado="sentado"] :is(.cola,.pluma){animation-duration:.17s}
+#zeus.mimo[data-estado="dormido"] :is(.cola,.pluma){animation:z-pluma .5s ease-in-out infinite alternate}
+#zeus.mimo[data-estado="sentado"]:not(.con-juguete) .boca-abierta{display:inline}
+#zeus.mimo[data-estado="sentado"]:not(.con-juguete) .boca-cerrada{display:none}
+#zeus.mimo .lengua{animation:z-jadeo .24s ease-in-out infinite alternate}
+#zeus.cosquillas[data-estado="sentado"] .patita{animation:z-patita .11s ease-in-out infinite alternate}
+@media(max-width:900px){#mano{--m:76px}}
+@media(prefers-reduced-motion:reduce){#mano,#mano *{animation:none!important;transition:none!important}}
+
+/* ---------- celular acostado: como en escritorio, texto a la izquierda y figura a la derecha, todo más chico ---------- */
+@media(min-width:640px) and (max-height:500px){
+  #inicio{height:100vh;height:100svh;min-height:0}
+  .portada{justify-content:center;padding:62px 20px 10px 60px}
+  .portada>*{max-width:min(380px,calc(66vw - 35vh - 78px))}   /* hasta donde empieza la figura */
+  .portada h1{font-size:72px}
+  .lema{margin-top:8px}.voz{margin-top:10px;font-size:15px}
+  .tramo .grande{font-size:15px;line-height:1.5;margin-top:8px}.tramo .ir,.enmovil{margin-top:6px}
+  .recorrido #retrato,#retrato{-webkit-mask-image:none;mask-image:none}
+  #zeus{width:98px;bottom:2px}#zeus[data-estado="dormido"]{bottom:11px}#zeus.en-cama[data-estado="sentado"]{bottom:14px}
+  #cama,#cama-frente{left:auto;right:52px;bottom:2px;width:108px}#zanahoria{width:26px;bottom:4px}#zanahoria.en-cama{bottom:24px}
+  #zeus .sueno,#zeus.izq .sueno{width:112px;left:auto;right:calc(26% - 6px);bottom:52%}
+  #zeus .sueno .rastro-lado{display:none}#zeus .sueno .rastro-der{display:inline!important}
+}

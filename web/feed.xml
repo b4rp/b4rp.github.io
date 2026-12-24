@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <id>https://b4rp.github.io/feed.xml</id>
+  <title>b4rp</title>
+  <subtitle>Seguridad ofensiva y CTF: writeups de Hack The Box y BitBastion, paso a paso.</subtitle>
+  <updated>2026-12-09T08:30:00-03:00</updated>
+  <link rel="self" type="application/atom+xml" href="https://b4rp.github.io/feed.xml"/>
+  <link href="https://b4rp.github.io/"/>
+  <entry>
+    <title>BitBastion CTF — Web</title>
+    <link href="https://b4rp.github.io/posts/bitbastion-web/"/>
+    <id>https://b4rp.github.io/posts/bitbastion-web/</id>
+    <published>2026-12-09T08:30:00-03:00</published>
+    <updated>2026-12-09T08:30:00-03:00</updated>
+    <author><name>b4rp</name></author>
+    <summary>Writeup técnico de la categoría Web del CTF BitBastion (24 retos): desde ver el código fuente hasta la cadena &#x27;La Fortaleza&#x27; de 300 puntos (SQLi → hash débil → JWT con kid → SSRF → SSTI), pasando por cookies falsificadas, IDOR, path traversal, inyección de comandos, JWT (alg:none y RS256→HS256), open redirect, mass assignment, NoSQL, SQLi ciega, .git expuesto, SSRF, XXE, XSS, SSTI, deserialización y subida de archivos.</summary>
+  </entry>
+  <entry>
+    <title>BitBastion CTF — OSINT</title>
+    <link href="https://b4rp.github.io/posts/bitbastion-osint/"/>
+    <id>https://b4rp.github.io/posts/bitbastion-osint/</id>
+    <published>2026-12-09T08:25:00-03:00</published>
+    <updated>2026-12-09T08:25:00-03:00</updated>
+    <author><name>b4rp</name></author>
+    <summary>Writeup técnico de la categoría OSINT del CTF BitBastion: pivotar entre perfiles de un volcado offline, geolocalizar una foto por búsqueda inversa y detalles arquitectónicos, delatar al autor real por EXIF y resolver coartadas con husos horarios.</summary>
+  </entry>
+  <entry>
+    <title>BitBastion CTF — Reversing</title>
+    <link href="https://b4rp.github.io/posts/bitbastion-reversing/"/>
+    <id>https://b4rp.github.io/posts/bitbastion-reversing/</id>
+    <published>2026-12-09T08:20:00-03:00</published>
+    <updated>2026-12-09T08:20:00-03:00</updated>
+    <author><name>b4rp</name></author>
+    <summary>Writeup técnico de la categoría Reversing del CTF BitBastion (7 retos): strings sobre un ELF, invertir un verificador en Python, un crackme con tabla XOR en Ghidra, leer un .pyc con marshal y dis, deshacer una máquina virtual reversible, fabricar un keygen y un ataque de oráculo byte a byte automatizado.</summary>
+  </entry>
+  <entry>
+    <title>BitBastion CTF — Crypto</title>
+    <link href="https://b4rp.github.io/posts/bitbastion-crypto/"/>
+    <id>https://b4rp.github.io/posts/bitbastion-crypto/</id>
+    <published>2026-12-09T08:15:00-03:00</published>
+    <updated>2026-12-09T08:15:00-03:00</updated>
+    <author><name>b4rp</name></author>
+    <summary>Writeup técnico de la categoría Crypto del CTF BitBastion (10 retos): César y cifrado afín por fuerza bruta, capas de encoding, Vigenère, XOR con texto plano conocido y de clave repetida, RSA con exponente 3 y raíz cúbica, crackeo de hashes por longitud y el ataque de primo compartido (gcd) contra RSA de 2048 bits.</summary>
+  </entry>
+  <entry>
+    <title>BitBastion CTF — Forense</title>
+    <link href="https://b4rp.github.io/posts/bitbastion-forense/"/>
+    <id>https://b4rp.github.io/posts/bitbastion-forense/</id>
+    <published>2026-12-09T08:10:00-03:00</published>
+    <updated>2026-12-09T08:10:00-03:00</updated>
+    <author><name>b4rp</name></author>
+    <summary>Writeup técnico de la categoría Forense del CTF BitBastion (10 retos): reparar magic bytes, censura mal hecha y metadatos en PDF, secretos en el historial de git, telnet en texto plano en un pcap, reconstruir una SQLi ciega desde los logs, XOR en un volcado de memoria, un adjunto MIME en base64, carving de un archivo borrado y filas borradas que sobreviven en SQLite.</summary>
+  </entry>
+  <entry>
+    <title>BitBastion CTF — Stego</title>
+    <link href="https://b4rp.github.io/posts/bitbastion-stego/"/>
+    <id>https://b4rp.github.io/posts/bitbastion-stego/</id>
+    <published>2026-12-09T08:05:00-03:00</published>
+    <updated>2026-12-09T08:05:00-03:00</updated>
+    <author><name>b4rp</name></author>
+    <summary>Writeup técnico de la categoría Stego del CTF BitBastion: metadatos EXIF, texto casi-invisible, archivos concatenados, LSB con numpy, espectrogramas por STFT, selectores de variación Unicode, canal alfa y esteganografía de espacios en blanco, chunks PNG, metadatos WAV y caracteres de ancho cero.</summary>
+  </entry>
+  <entry>
+    <title>BitBastion CTF — Misc</title>
+    <link href="https://b4rp.github.io/posts/bitbastion-misc/"/>
+    <id>https://b4rp.github.io/posts/bitbastion-misc/</id>
+    <published>2026-12-09T08:00:00-03:00</published>
+    <updated>2026-12-09T08:00:00-03:00</updated>
+    <author><name>b4rp</name></author>
+    <summary>Writeup técnico de la categoría Misc del CTF BitBastion (11 retos): decodificar Morse desde la envolvente de un WAV, romper un ZIP con rockyou, leer texto embebido en un QR, escribir un intérprete de Brainfuck desde cero y pelar capas de codificación (base85, base32, base64) y de compresión (zlib, gzip), DTMF, Braille, cifra nula y magic bytes.</summary>
+  </entry>
+  <entry>
+    <title>Mailing — HTB Writeup</title>
+    <link href="https://b4rp.github.io/posts/mailing/"/>
+    <id>https://b4rp.github.io/posts/mailing/</id>
+    <published>2026-12-07T10:00:00-03:00</published>
+    <updated>2026-12-07T10:00:00-03:00</updated>
+    <author><name>b4rp</name></author>
+    <summary>Un Path Traversal en hMailServer filtra credenciales, que permiten forzar la autenticación NTLM de un usuario vía CVE-2024-21413. Un documento malicioso con CVE-2023-2255 en LibreOffice escala a administrador.</summary>
+  </entry>
+  <entry>
+    <title>Manage — HTB Writeup</title>
+    <link href="https://b4rp.github.io/posts/manage/"/>
+    <id>https://b4rp.github.io/posts/manage/</id>
+    <published>2026-11-04T23:00:00-03:00</published>
+    <updated>2026-11-04T23:00:00-03:00</updated>
+    <author><name>b4rp</name></author>
+    <summary>Un endpoint JMX expuesto por Java RMI filtra credenciales y permite ejecución de comandos con BeanShooter. Unos códigos OTP recuperados de un backup y un sudoers mal configurado con adduser llevan a root.</summary>
+  </entry>
+</feed>
