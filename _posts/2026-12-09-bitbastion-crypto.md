@@ -350,7 +350,7 @@ print("BitBastion{" + "_".join(claves) + "}")
 ```
 
 ```bash
-# Equivalente con hashcat, dejando que detecte y use el diccionario:
+# Equivalente con hashcat, indicando el algoritmo con -m y usando el diccionario:
 hashcat -m 0    md5.txt    diccionario.txt   # MD5
 hashcat -m 100  sha1.txt   diccionario.txt   # SHA-1
 hashcat -m 1400 sha256.txt diccionario.txt   # SHA-256

@@ -274,8 +274,8 @@ BitBastion{c0ntr4s3n4s_d3b1l3s}
 ```
 
 > **Mitigación:** una contraseña de diccionario cae en segundos contra `rockyou`. Para
-> proteger un archivo de verdad: passphrase larga y aleatoria + AES-256, o mejor, cifrado
-> asimétrico (`gpg -c` con buena clave, o `age`). El nombre del reto lo dice: *contraseñas
+> proteger un archivo de verdad: passphrase larga y aleatoria + AES-256, o mejor, una
+> herramienta de cifrado dedicada (`gpg -c` con buena clave, o `age`). La flag lo dice: *contraseñas
 > débiles*.
 {: .prompt-warning }
 

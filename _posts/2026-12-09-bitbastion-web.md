@@ -1130,8 +1130,8 @@ BitBastion{xss_4lm4c3n4d0_r0b4_l4_c00k13_d3l_4dm1n}
 > listo de lo que parece: evalúa pequeñas expresiones. A ver qué más sabe hacer.*
 
 **SSTI (Server-Side Template Injection).** El `nombre` se incrusta **dentro** de la plantilla y
-luego se evalúan las expresiones {% raw %}`{{ … }}`{% endraw %}. Se confirma con {% raw %}`{{ 7*7 }}`{% endraw %} → `49` (si saliera `49`
-literal no habría SSTI; aquí se evalúa). El contexto expone un objeto `config`, y la flag está
+luego se evalúan las expresiones {% raw %}`{{ … }}`{% endraw %}. Se confirma con {% raw %}`{{ 7*7 }}`{% endraw %} → `49` (si saliera el
+texto tal cual en lugar de `49`, no habría SSTI; aquí se evalúa). El contexto expone un objeto `config`, y la flag está
 en `config.FLAG`:
 
 ```bash
