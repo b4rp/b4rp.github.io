@@ -226,10 +226,10 @@ const cargar = id => B4.cuerpo[id] ? Promise.resolve() : cargando[id] ||= new Pr
 });
 const cuerpo = id => `<div class="cuerpo">${B4.cuerpo[clave(id)] || `<p class="sub">${t('cargando')}</p>`}</div>`;
 const soloEs = id => LANG === 'en' && !enIngles(id) ? `<p class="aviso">${t('solo es')}</p>` : '';
-const articulo = p => `<main class="pagina lectura"><nav id="indice" aria-label="${t('indice')}"></nav><div class="texto">${migas(`<a href="#/blog">${t('nav.blog')}</a>`, p.id)}
-  <h1>${titulo(p)}</h1><p class="sub">${p.f} · ${p.c}</p><p class="temas">${p.tags.map(g => '#' + etiqueta(g)).join(' ')}</p>
+const articulo = p => `<main class="pagina lectura"><nav id="indice" aria-label="${t('indice')}"></nav><div class="texto">${migas(`<a href="#/blog">${t('nav.blog')}</a>`, corto(p).toLowerCase())}
+  <h1>${titulo(p)}</h1><p class="sub">${p.f} · ${p.c}</p><p class="temas">${[...new Set(p.tags.map(etiqueta))].map(g => '#' + g).join(' ')}</p>
   <div class="acciones"><button type="button" id="compartir"><i data-icono="enlace"></i><span>${t('copiar enlace')}</span></button></div>
-  <img class="banner ${p.c.toLowerCase()}" src="${p.img}" alt="">
+  <img class="banner ${p.c.toLowerCase()}" src="${enIngles(p.id)?.img || p.img}" alt="">
   <p class="entrada">${desc(p)}</p>${soloEs(p.id)}
   ${cuerpo(p.id)}</div></main>`;
 
@@ -254,7 +254,7 @@ function vestir() {
 }
 function montarPost() {
   vestir();
-  titulos = [...vista.querySelectorAll('.cuerpo > h2')].filter(h => !/^(Índice|Index)$/.test(h.textContent));
+  titulos = [...vista.querySelectorAll('.cuerpo > h2')].filter(h => !/^(Índice|Contents)$/.test(h.textContent));
   /* ancho: columna a la derecha, siempre abierta; angosto: barra plegable bajo la cabecera */
   const indice = $('#indice'); indice.innerHTML = `<details><summary><span>${t('indice')}</span><em></em><small></small></summary><div class="lista"><i></i></div></details>`;
   const caja = indice.firstChild, lista = indice.querySelector('.lista'); caja.open = anchoIndice.matches; indice.hidden = !titulos.length;
