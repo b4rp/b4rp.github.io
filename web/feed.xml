@@ -3,9 +3,18 @@
   <id>https://b4rp.github.io/feed.xml</id>
   <title>b4rp</title>
   <subtitle>Seguridad ofensiva y CTF: writeups de Hack The Box y BitBastion, paso a paso.</subtitle>
-  <updated>2026-12-09T08:30:00-03:00</updated>
+  <updated>2026-12-26T08:00:00-03:00</updated>
   <link rel="self" type="application/atom+xml" href="https://b4rp.github.io/feed.xml"/>
   <link href="https://b4rp.github.io/"/>
+  <entry>
+    <title>Zero — HTB Writeup</title>
+    <link href="https://b4rp.github.io/posts/zero/"/>
+    <id>https://b4rp.github.io/posts/zero/</id>
+    <published>2026-12-26T08:00:00-03:00</published>
+    <updated>2026-12-26T08:00:00-03:00</updated>
+    <author><name>b4rp</name></author>
+    <summary>Un .htaccess escribible permite leer archivos arbitrarios del servidor mediante ErrorDocument, filtrando credenciales de base de datos que sirven para SSH. Un script que corre como root valida la configuración de Apache sobre los procesos en ejecución; falsificando un proceso e inyectando un -d propio se carga un módulo malicioso y se obtiene shell como root.</summary>
+  </entry>
   <entry>
     <title>BitBastion CTF — Web</title>
     <link href="https://b4rp.github.io/posts/bitbastion-web/"/>
