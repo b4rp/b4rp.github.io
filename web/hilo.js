@@ -2,13 +2,14 @@
 const ANIM = (() => {
   const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches, TAU = Math.PI * 2;
   const suave = v => { const k = Math.max(0, Math.min(1, v)); return k * k * (3 - 2 * k); };
-  const tinta = () => { const s = getComputedStyle(document.documentElement), v = n => s.getPropertyValue(n).trim(); return {texto: v('--texto'), suave: v('--suave'), acento: v('--acento'), alerta: v('--alerta'), linea: v('--linea-b4'), fondo: v('--fondo')}; };
+  let tintas = null; addEventListener('tema', () => { tintas = null; });
+  const tinta = () => tintas ||= leerTintas(), leerTintas = () => { const s = getComputedStyle(document.documentElement), v = n => s.getPropertyValue(n).trim(); return {texto: v('--texto'), suave: v('--suave'), acento: v('--acento'), alerta: v('--alerta'), linea: v('--linea-b4'), fondo: v('--fondo')}; };
   /* lienzo nítido que solo trabaja mientras se ve */
   function lienzo(c, medir, cuadro) {
-    const g = c.getContext('2d'); let W = 0, H = 0, antes = 0, corre = 0, ve = false;
+    const g = c.getContext('2d'), turno = RITMO(.25); let W = 0, H = 0, antes = 0, corre = 0, ve = false;
     const ajustar = () => { const e = Math.min(devicePixelRatio || 1, 2), w = c.clientWidth, h = c.clientHeight; if (!w || w === W && h === H) return; W = w; H = h; c.width = W * e; c.height = H * e; g.setTransform(e, 0, 0, e, 0, 0); medir(W, H); if (quieto) pinta(0); };
     const pinta = dt => { g.clearRect(0, 0, W, H); cuadro(g, dt, W, H); };
-    const paso = t => { corre = 0; if (!c.isConnected || !ve) { antes = 0; return; } pinta(Math.min(.05, antes ? (t - antes) / 1000 : 0)); antes = t; corre = requestAnimationFrame(paso); };
+    const paso = t => { corre = 0; if (!c.isConnected || !ve) { antes = 0; return; } turno(t, 9.5, () => { pinta(Math.min(.05, antes ? (t - antes) / 1000 : 0)); antes = t; }); corre = requestAnimationFrame(paso); };
     const mira = new ResizeObserver(ajustar); mira.observe(c); ajustar();
     new IntersectionObserver(e => { ve = e[e.length - 1].isIntersecting; if (ve && !quieto && !corre) corre = requestAnimationFrame(paso); if (ve && quieto) pinta(0); }).observe(c);
     if (quieto) addEventListener('tema', () => c.isConnected && pinta(0));

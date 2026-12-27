@@ -26,7 +26,8 @@ Los 77 retos de BitBastion se pueden jugar en local: [b4rp/bitbastionctf](https:
 
 HTML, CSS y JavaScript, sin frameworks ni dependencias.
 
-- Las figuras son letras: las de Spider-Man se desarman y forman otra en cada portada (`web/formas.js` y `web/figuras-web.js`).
+- Las figuras son letras: las de Spider-Man se desarman y forman otra en cada escena del inicio (`web/formas.js` y `web/figuras.js`).
+- La lista de writeups se filtra por plataforma y se busca por nombre, técnica o reto (`web/paginas.js`).
 - Las telarañas y las arañas del fondo se dibujan en un canvas (`web/fondo.js` y `web/arana.js`).
 - Zeus, mi perro, corre por el borde, busca su zanahoria y duerme en su camita (`web/mascota.js`).
 - Modo noche y día, español e inglés, y pensada también para el celular.

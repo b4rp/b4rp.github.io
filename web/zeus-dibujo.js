@@ -112,56 +112,86 @@ const ZEUS = (() => {
     <path d="M18 2v4M26 1v5M34 4v4M22 15v-4M31 14v-4" stroke="#ffa54d" stroke-width="2" stroke-linecap="round"/>
     <path d="M9 3C4 0-2 2-1 5q4 0 3 3-4 3-1 6 5 1 9-2Z" fill="#8fc13e" stroke="#5f8a22" stroke-width="1.2"/>`;
 
+  /* ---------- el traje de Spider-Man ----------
+     La misma silueta del cuerpo, lisa: rojo con telaraña, flancos y mangas azules y botas rojas. Cara, orejas, cola y dedos quedan a la vista. */
+  let recortes = 0;
+  const tela = (formas, tono) => { const borde = tono[0] === 'r' ? '#4a060c' : '#0c1f4d'; return formas.map(c => circ(...c, `fill="url(#${tono})" stroke="${borde}" stroke-width="2"`)).join('') + formas.map(c => circ(...c, `fill="url(#${tono})"`)).join(''); };
+  const dentroDe = (formas, dibujo) => { const id = 'z-tela' + ++recortes; return `<clipPath id="${id}">${formas.map(c => circ(...c, '')).join('')}</clipPath><g clip-path="url(#${id})">${dibujo}</g>`; };
+  /* telaraña: radios desde un centro y anillos que cuelgan entre ellos */
+  const hilos = (x, y, largo, radios, anillo, giro = 0) => {
+    const P = (i, r) => { const a = giro + i / radios * 6.2832; return [f1(x + Math.cos(a) * r), f1(y + Math.sin(a) * r)]; }; let d = '';
+    for (let i = 0; i < radios; i++) { d += `M${x} ${y}L${P(i, largo).join(' ')}`; for (let r = anillo; r < largo; r += anillo * (1 + r / largo * .5)) d += `M${P(i, r).join(' ')}Q${P(i + .5, r * .84).join(' ')} ${P(i + 1, r).join(' ')}`; }
+    return rayar(d, '#3d0409', .8, .8);
+  };
+  /* la araña del pecho */
+  const emblema = (x, y, k, g = 0) => `<g transform="translate(${x} ${y}) rotate(${g}) scale(${k})"><path d="M-1.5-3L-7-7.5L-7.5-14M-2-1L-9.5-3L-12-9.5M-2 1.5L-9 3.5L-11.5 11M-1.5 3.5L-6 8.5L-6 16M1.5-3L7-7.5L7.5-14M2-1L9.5-3L12-9.5M2 1.5L9 3.5L11.5 11M1.5 3.5L6 8.5L6 16" fill="none" stroke="#0d0d12" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="0" cy="-3.6" rx="2.9" ry="3" fill="#0d0d12"/><ellipse cx="0" cy="4" rx="3.6" ry="6.2" fill="#0d0d12"/></g>`;
+  const luz = (d, w = 3) => rayar(d, '#fff', w, .2);
+  /* puño: el borde de la manga sobre el pelo de la pata */
+  const puno = (x, y, r, lejos) => `<path d="M${f1(x - r)} ${y}Q${x} ${y + 3.4} ${f1(x + r)} ${y}" fill="none" stroke="${lejos ? '#4d070d' : '#6d0a12'}" stroke-width="2.6" stroke-linecap="round"/>`;
+
   /* pata con dos articulaciones: cadera (o codo) y rodilla. La tapa redonda esconde la unión con el cuerpo. */
   function pata(clase, [cx, cy, r1], [kx, ky, r2], [ax, ay, r3], tono) {
-    const lejos = tono === 'zl', op = {tono, rizos: 55, bulto: 2.7, borde: lejos ? '#b9a488' : '#c4b197'};
-    const abajo = pelo(tramo(kx, ky, r2, ax, ay, r3), op) +
-      pelo([[ax + 1, ay + 4, 7.5], [ax + 7, ay + 5, 6], [ax - 4, ay + 5, 6]], op) +
+    const lejos = tono === 'zl', op = {tono, rizos: 55, bulto: 2.7, borde: lejos ? '#b9a488' : '#c4b197'}, azul = lejos ? 'al' : 'az', rojo = lejos ? 'rl' : 'ro';
+    const bota = tramo(kx, ky, r2, ax, ay - 1, r3 + .4);
+    const abajo = pelo([[ax + 1, ay + 4, 7.5], [ax + 7, ay + 5, 6], [ax - 4, ay + 5, 6]], op) +
       `<path d="M${ax + 4} ${ay + 10}v-4M${ax + 9} ${ay + 9}v-3" stroke="#bda88b" stroke-width="1" stroke-linecap="round"/>` +
-      circ(kx, ky, r2 - .6, `fill="url(#${tono})"`);   /* tapa la línea de la rodilla */
-    return grupo('pata ' + clase, cx, cy, pelo(tramo(cx, cy, r1, kx, ky, r2), op) + grupo('rodilla', kx, ky, abajo) +
-      (lejos ? '' : circ(cx, cy, r1 - .5, `fill="url(#${tono})"`)));
+      tela(bota, rojo) + dentroDe(bota, hilos(kx + 1, ky - 4, 34, 12, 5, .2)) + puno(ax, ay + 3, r3 - .6, lejos);
+    const muslo = tramo(cx, cy, r1, kx, ky, r2);
+    return grupo('pata ' + clase, cx, cy, grupo('rodilla', kx, ky, abajo) + tela(muslo, azul) + (lejos ? '' : luz(`M${cx - r1 * .5} ${cy - r1 * .3}Q${cx - r1 * .4} ${cy + 8} ${kx - r2 * .4} ${ky}`, 2)) +
+      (lejos ? '' : circ(cx, cy, r1 - .5, `fill="url(#${azul})"`)));
   }
 
   const colaAlta = grupo('cola', 54, 100, cola(tramo(56, 100, 8, 47, 72, 5.5), [46, 70], 188, 318, 40, .75, .5));
   const colaSuelo = grupo('cola', 66, 160, cola(tramo(66, 160, 8, 50, 164, 6), [48, 164], 158, 214, 40, .1, .1));
 
+  /* tronco: rojo con telaraña, el flanco azul por debajo de `costado`, la araña y un brillo en el lomo */
+  const traje = (formas, costado, [x, y], arana, lomo) => tela(formas, 'ro') + dentroDe(formas, hilos(x, y, 96, 22, 7) + `<path d="${costado}" fill="url(#az)" stroke="#0c1f4d" stroke-width="1.6"/>` + luz(lomo)) + arana;
+
   const DE_PIE = `<g class="depie">
     ${pata('p1', [80, 118, 12], [70, 143, 7.5], [76, 162, 6], 'zl')}
     ${pata('p2', [106, 122, 10], [108, 144, 7.5], [109, 162, 6.5], 'zl')}
     ${colaAlta}
-    ${pelo([...tramo(66, 108, 21, 90, 108, 18.5), ...tramo(90, 108, 18.5, 114, 111, 24), ...tramo(116, 104, 18, 140, 76, 13)])}
+    ${traje([...tramo(66, 108, 21, 90, 108, 18.5), ...tramo(90, 108, 18.5, 114, 111, 24), ...tramo(116, 104, 18, 134, 84, 14)],
+      'M30 112Q62 116 84 113Q104 112 112 124L118 150H30Z', [98, 98], emblema(84, 101, .82, -80), 'M52 96Q72 88 98 92')}
     ${pata('p3', [66, 116, 14], [54, 142, 8], [61, 162, 6.5], 'zg')}
     ${pata('p4', [119, 121, 12], [123, 144, 8], [123, 162, 7], 'zg')}</g>`;
 
   const pie = (x, y) => pelo([[x, y, 7], [x + 7, y + 1, 5.5], [x - 6, y + 1, 5.5]], {rizos: 40, bulto: 2.6}) +
     `<path d="M${x + 4} ${y + 6}v-4M${x + 9} ${y + 5}v-3" stroke="#bda88b" stroke-width="1" stroke-linecap="round"/>`;
+  const bota = (formas, x, y) => tela(formas, 'ro') + dentroDe(formas, hilos(x, y, 44, 12, 5, .2));
   const SENTADO = `<g class="sentado">
-    ${pelo([...tramo(112, 122, 9, 112, 166, 6.5), [115, 170, 7]], {tono: 'zl', borde: '#b9a488'})}
+    ${pelo([[112, 168, 6.5], [115, 170, 7]], {tono: 'zl', borde: '#b9a488'})}
+    ${tela(tramo(112, 122, 9, 112, 163, 7), 'rl')}
     ${colaSuelo}
-    ${pelo([...tramo(84, 146, 25, 119, 111, 20), ...tramo(122, 108, 18, 140, 76, 13)])}
-    ${pelo([...tramo(82, 152, 21, 96, 158, 15)], {bulto: 3.3})}
-    ${grupo('patita', 96, 164, pie(106, 169))}
-    ${pelo(tramo(128, 118, 12.5, 132, 164, 7), {rizos: 55, bulto: 2.8})}
-    ${pie(135, 169)}</g>`;
+    ${traje([...tramo(84, 146, 25, 119, 111, 20), ...tramo(122, 108, 18, 134, 86, 14)], 'M40 150Q70 128 92 134Q112 138 118 176H40Z', [126, 92], emblema(100, 124, .8, 38), 'M70 126Q84 108 100 100')}
+    ${tela([...tramo(82, 152, 21, 96, 158, 15)], 'az')}${luz('M66 148Q70 136 84 135', 3)}
+    ${grupo('patita', 96, 164, pie(106, 169) + bota([...tramo(92, 166, 9, 100, 168, 7.5)], 90, 160))}
+    ${pie(135, 169)}
+    ${tela(tramo(128, 118, 12.5, 130, 142, 9), 'az')}${bota(tramo(130, 141, 9.4, 132, 163, 7.4), 131, 132)}${puno(132, 167, 7, false)}${luz('M121 116Q121 128 124 138', 2)}</g>`;
 
   const ECHADO = `<g class="echado">
-    ${pelo([...tramo(72, 152, 22, 96, 148, 26), ...tramo(96, 148, 26, 124, 156, 19)])}
-    ${pelo(tramo(74, 160, 16, 90, 166, 10), {bulto: 3.2})}
+    ${traje([...tramo(72, 152, 22, 96, 148, 26), ...tramo(96, 148, 26, 124, 156, 19)], 'M36 160Q70 150 96 158Q124 164 150 160V190H36Z', [104, 134], emblema(88, 139, .85, -84), 'M60 138Q82 124 108 130')}
+    ${tela(tramo(74, 160, 16, 90, 166, 10), 'az')}${luz('M63 156Q68 149 78 148', 2.4)}
     ${pie(136, 169)}${pie(153, 170)}
+    ${bota(tramo(120, 166, 9, 131, 168, 7), 116, 160)}
     ${grupo('cola', 58, 162, cola(tramo(58, 162, 8, 82, 171, 6), [84, 171], -30, 22, 34, .1, -.1))}</g>`;
 
-  const ojo = x => `<circle cx="${x}" cy="67" r="7.6" fill="#2b1d19"/><circle cx="${x}" cy="67" r="6" fill="#eaf5fd"/>
-    <g class="pupila"><circle cx="${x}" cy="67" r="4.9" fill="#8fc3e8"/><circle cx="${x}" cy="67" r="2.6" fill="#131a24"/><circle cx="${x + 1.9}" cy="65" r="1.5" fill="#fff"/><circle cx="${x - 1.6}" cy="69" r=".8" fill="#fff"/></g>
-    <ellipse class="parpado" cx="${x}" cy="67" rx="8" ry="8" fill="#f6efe2" style="transform-origin:${x}px 59px"/>
-    <path class="cerrado" d="M${x - 6} 68q6 5 12 0" fill="none" stroke="#4a3630" stroke-width="1.8" stroke-linecap="round"/>
-    <path class="feliz" d="M${x - 6} 70q6 -8 12 0" fill="none" stroke="#4a3630" stroke-width="2.1" stroke-linecap="round"/>`;
+  semilla = 1344068646;   /* la cabeza y los sueños salen igual que antes del traje */
+  /* ---------- la máscara ----------
+     Cubre la cara hasta el hocico; el copete, las orejas y la nariz quedan fuera. Los ojos son lentes blancos de borde negro que hacen los
+     mismos gestos: miran, parpadean, se cierran al dormir y se curvan cuando lo acarician. */
+  const CARA = 'M145 40C160 40 172 47 173 62C174 76 169 88 160 95Q145 101 130 95C121 88 116 76 117 62C118 47 130 40 145 40Z';
+  const LENTE = 'M-8.6-4.6C-7-9.4 .5-9.2 4.8-5C8-1.8 9 2.4 8.4 5.4C4.6 9.4-3.4 9.6-7 6C-9.6 3-9.8-1-8.6-4.6Z';   /* el izquierdo; el derecho es su reflejo */
+  const ojo = (x, l) => `<g transform="translate(${x} 65.5) scale(${l} 1)">
+      <path d="${LENTE}" fill="#fbfdfe" stroke="#0d0d12" stroke-width="5.4" stroke-linejoin="round" paint-order="stroke"/><path d="M-7-4.4C-5.4-7.6 0-7.4 3.4-4.2" fill="none" stroke="#c3d3de" stroke-width="1.5" stroke-linecap="round" opacity=".8"/>
+      <g transform="translate(-.4 .8) scale(${l} 1)"><g class="pupila"><circle r="5" fill="#8fc3e8"/><circle r="2.7" fill="#131a24"/><circle cx="1.9" cy="-2" r="1.5" fill="#fff"/><circle cx="-1.6" cy="2" r=".8" fill="#fff"/></g></g>
+      <path class="parpado" d="${LENTE}" fill="#d3222b" stroke="#d3222b" stroke-width="1" style="transform-origin:0 -9px"/>
+      <path class="cerrado" d="M-7 1Q0 6.6 6.6 2.4" fill="none" stroke="#0d0d12" stroke-width="2.6" stroke-linecap="round"/><path class="feliz" d="M-7 4Q-1-5.6 6.6 4" fill="none" stroke="#0d0d12" stroke-width="2.8" stroke-linecap="round"/></g>`;
+  const MASCARA = `<path d="${CARA}" fill="url(#ma)" stroke="#4a060c" stroke-width="2"/><clipPath id="z-mascara"><path d="${CARA}"/></clipPath><g clip-path="url(#z-mascara)">${hilos(145, 71, 62, 16, 7, .2)}${luz('M126 52Q133 45 145 44.5', 3)}</g>`;
 
   const CABEZA = `<g class="cabeza">
     ${pelo([[142, 66, 27], [128, 47, 16], [147, 40, 18], [163, 50, 14], [119, 68, 13], [168, 68, 11]], {tono: 'zc', rizos: 48, bulto: 3.4})}
-    ${ojo(133)}${ojo(156)}
-    <g class="mejillas" fill="#f5879c"><ellipse cx="123" cy="77" rx="5" ry="3"/><ellipse cx="167" cy="77" rx="5" ry="3"/></g>
-    <path d="M125 59q6-6 14-3M150 56q8-3 14 3" fill="none" stroke="#d5c3a6" stroke-width="1.6" stroke-linecap="round"/>
+    ${MASCARA}${ojo(134, 1)}${ojo(155.5, -1)}
     ${pelo([[136, 83, 9], [154, 83, 9], [145, 87, 7]], {tono: 'zc', borde: '#dccdb3', rizos: 45, bulto: 2.4})}
     <path class="boca-cerrada" d="M145 82v5M137 88q5 6 8-1q3 7 8 1" fill="none" stroke="#4a3630" stroke-width="1.5" stroke-linecap="round"/>
     <g class="boca-abierta" style="transform-origin:145px 88px">
@@ -241,7 +271,7 @@ const ZEUS = (() => {
     ${LUGARES.map(([x, y], i) => `<g transform="translate(${x} ${y})"><g class="comida" style="animation-delay:${i * .35}s,${i * .35 + .5}s">${COMIDAS[i]}</g></g>`).join('')}</svg>`;
 
   const grad = (id, y1, y2, a, b) => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="${y1}" x2="0" y2="${y2}"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
-  const DEFS = `<defs>${grad('zg', 75, 180, '#fffaf1', '#e2d2ba')}${grad('zl', 100, 180, '#e3d5bf', '#c8b598')}${grad('zc', 30, 110, '#fffdf8', '#f0e6d4')}</defs>`;
+  const DEFS = `<defs>${grad('zg', 75, 180, '#fffaf1', '#e2d2ba')}${grad('zl', 100, 180, '#e3d5bf', '#c8b598')}${grad('zc', 30, 110, '#fffdf8', '#f0e6d4')}${grad('ro', 84, 178, '#f0323a', '#b3121b')}${grad('rl', 110, 178, '#a3141c', '#7a0c13')}${grad('az', 100, 180, '#2f6bd8', '#173c94')}${grad('al', 110, 180, '#1f4796', '#132c62')}${grad('ma', 40, 98, '#f0323a', '#bd151e')}</defs>`;
   const SOMBRA = '<ellipse class="sombra" cx="100" cy="177" rx="66" ry="4.5" fill="#000" opacity=".35"/>';
 
   return {svg: `${DEFS}${SOMBRA}<g class="giro">${DE_PIE}${SENTADO}${ECHADO}${CABEZA}</g>`, zanahoria, sueno};

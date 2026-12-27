@@ -1,47 +1,62 @@
-/* Las páginas: inicio, writeups, proyectos y about. Los textos en dos idiomas están en idioma.js; las figuras, en formas.js; el motor, en app.js. */
-const lineaDe = p => B4.linea[LANG][p.id] || B4.linea.es[p.id] || desc(p).split(/(?<=\.)\s/)[0];
+/* Las páginas: inicio, writeups, proyectos y about. Los textos en dos idiomas están en idioma.js; las figuras, en formas.js y figuras.js; el motor, en app.js. */
+const tecnicas = p => p.tags.filter(g => !/^(windows|linux)$/.test(g)).slice(0, 5).map(etiqueta).join(' · ');
 const corto = p => titulo(p).replace(/^BitBastion CTF — /, '').replace(/ — HTB Writeup$/, '');
 const retosDe = p => enIngles(p.id)?.retos || p.retos;
-const evento = p => p.c === 'HTB' ? 'Hack The Box' : 'BitBastion CTF';
 const dato = p => p.retos.length ? t('n.retos', p.retos.length) : p.tags.includes('windows') ? 'Windows' : p.tags.includes('linux') ? 'Linux' : '';
-const RETOS = B4.posts.reduce((n, p) => n + p.retos.length, 0), MAQUINAS = B4.posts.filter(p => p.c === 'HTB').length;
+const RETOS = B4.posts.reduce((n, p) => n + p.retos.length, 0), MAQUINAS = B4.posts.filter(p => !p.retos.length).length;
 
-/* qué figura lleva cada writeup. Las máquinas de Hack The Box usan su propia imagen; el dibujo queda por si no carga.
-   Un writeup nuevo sin figura propia lleva la telaraña. */
-const DIBUJO = {web: 'mundo', osint: 'ojo', reversing: 'chip', crypto: 'candado', forense: 'huella', stego: 'foto', misc: 'onda', mailing: 'sobre', manage: 'engranaje'};
-/* portadas con varias figuras que se turnan solas: [figura, segundos] */
-const TURNOS = {mundo: [['mundo', 11], ['lanza', 8.6], ['jeringa', 11]]};
-const figuraDe = p => p.c === 'HTB' && p.img ? FORMAS.deImagen('htb-' + p.id, p.img, DIBUJO[p.id] || 'tela') : DIBUJO[p.id] || 'tela';
+/* ---------- plataformas: cada una con su logo (formas.js) y sus writeups. El color va solo en el logo; lo demás sigue la temática del sitio. La lista está en datos.js ----------
+   Las que aún no tienen writeups no se muestran. En local, ?todas#/blog las enseña todas. */
+const TODAS = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).has('todas');
+const seccion = id => B4.plataformas.find(s => s.id === id), deSeccion = s => B4.posts.filter(p => p.s === s.id);
+const SECCIONES = B4.plataformas.filter(s => TODAS || deSeccion(s).length);
+const cuenta = s => { const l = deSeccion(s), r = l.reduce((n, p) => n + p.retos.length, 0); return [t('n.writeups', l.length), r && t('n.retos', r)].filter(Boolean).join(' · '); };
+const ancha = p => p.s === 'bitbastion';   /* sus portadas son banners; las demás, el avatar circular de la máquina */
 
-/* un escenario: la figura a un lado y el texto al otro; al bajar cambian los dos. Cada tramo es [figura, contenido, nombre en el índice] */
-const nombre = n => `<h2 class="nombre" style="--l:${Math.max(4, n.length)}">${n}</h2>`;
 const flechita = (href, txt) => `<a class="ir" href="${href}">${txt} →</a>`;
-const recorrido = (tramos, dice, extra = '') => `<div class="recorrido" style="--n:${tramos.length}"><header id="inicio"><canvas id="retrato" role="img" aria-label="${dice}"></canvas>
-  ${tramos.map(([f, cont], i) => `<div class="portada tramo${i ? '' : ' on'}" data-forma="${f}"${i ? ' inert' : ''}>${cont}</div>`).join('')}
-  <nav class="marcas" aria-label="${t('marcas')}">${tramos.map(([, , m], i) => `<button type="button"${i ? '' : ' class="on" aria-current="true"'}>${m}</button>`).join('')}${extra}</nav></header></div>`;
+const imagen = p => enIngles(p.id)?.img || p.img;
 
-const inicio = () => recorrido([
-  ['hacker', `<h1>b4rp</h1><p class="lema">${t('lema')}</p><p class="voz" id="voz" aria-live="polite"></p>`, 'b4rp'],
-  ...[['tela', 'blog', t('ini.blog', RETOS, MAQUINAS)], ['escudo', 'proyectos', t('ini.proyectos')], ['zeus', 'about', t('ini.about')]]
-    .map(([f, r, txt]) => [f, `${nombre(t('nav.' + r))}<p class="grande">${txt}</p>${flechita('#/' + r, t('entrar'))}`, t('nav.' + r)])], t('figura'));
+/* ---------- inicio: cuatro escenas que pasan solas, sin deslizar ----------
+   El menú es la cabecera: marca en cuál va y, al señalar una sección, salta a ella. Cada escena es [figuras que se turnan, contenido]; las figuras están en formas.js y figuras.js. */
+const escudo = (w, h) => `<canvas class="escudito" width="${w}" height="${h}"></canvas>`, ESCUDO = escudo(600, 480);   /* el de BitBastion, en chico: su banner no se leería */
+const chica = p => ancha(p) ? ESCUDO : `<img src="${p.img}" alt="" width="300" height="300">`;
+const mini = (href, dibujo, txt) => `<a href="${href}">${dibujo}<b>${txt}</b></a>`;
+const inicio = () => {
+  const p = B4.posts[0], escena = (r, dice, cont) => `<h2><a href="#/${r}">${t('nav.' + r)}</a></h2><p class="lema">${dice}</p>${cont}${flechita('#/' + r, t('entrar'))}`;
+  const lista = [
+    ['hacker', `<h1>b4rp</h1><p class="lema">${t('lema')}</p><a class="ultimo" href="${enlace(p)}">${ancha(p) ? escudo(400, 400) : chica(p)}<span><small>${t('ultimo')}</small><b>${corto(p)}</b><em>${seccion(p.s).n} · ${p.tags.slice(0, 3).map(etiqueta).join(', ')}</em></span></a>${flechita(enlace(p), `${t('ultimo')}: ${corto(p)}`)}`],
+    ['tela', escena('blog', t('ini.blog', RETOS, MAQUINAS), `<div class="minis">${B4.posts.filter(q => !ancha(q)).slice(0, 2).map(q => mini(enlace(q), chica(q), corto(q))).join('')}${mini('#/blog/bitbastion', ESCUDO, 'BitBastion')}</div>`)],
+    ['lanza robot portatil', escena('proyectos', t('ini.proyectos'), `<div class="minis dos">${mini('https://github.com/b4rp/bitbastionctf', escudo(600, 315), 'BitBastion CTF')}${mini('#/proyectos', '<img src="portada-noche.jpg" alt="" width="1366" height="768">', t('este sitio'))}</div>`)],
+    ['cyber cabeza huella', escena('about', t('ini.about'), redes())]];
+  return `<header id="inicio"><canvas id="retrato" role="img" aria-label="${t('figura')}"></canvas>
+  ${lista.map(([f, cont], i) => `<div class="portada tramo${i ? '' : ' on'}" data-forma="${f}"${i ? ' inert' : ''}>${cont}</div>`).join('')}
+  <nav class="pasos" aria-label="${t('marcas')}">${['b4rp', t('nav.blog'), t('nav.proyectos'), t('nav.about')].map(n => `<button type="button" aria-label="${n}"></button>`).join('')}</nav></header>`;
+};
 
-const blog = () => `<h1 class="oculto-visual">${t('nav.blog')}</h1>` + recorrido(B4.posts.map(p => [figuraDe(p),
-  `<p class="nota">${[evento(p), dato(p)].filter(Boolean).join(' · ')}</p>${nombre(corto(p))}<p class="grande">${lineaDe(p)}</p>${flechita(enlace(p), t('leer'))}<a class="alalista enmovil" href="#todos">${t('ver todos')} ↓</a>`, corto(p)]), t('figura.blog'),
-  `<a class="alalista" href="#todos">${t('buscar todos')} ↓</a>`) +
-  `<main class="ancha" id="todos"><h2>${t('todos writeups')}</h2><input id="busca" type="search" placeholder="${t('buscar')}" aria-label="${t('buscar')}">
-  ${B4.posts.map(p => `<a class="fila" data-id="${p.id}" href="${enlace(p)}"><b>${corto(p)}</b><span>${lineaDe(p)}</span><em>${dato(p)}</em></a>`).join('')}<p class="sub vacio" hidden>${t('vacio')}</p></main>`;
+/* ---------- writeups: el más nuevo en grande y el resto en un muro, con filtro por plataforma y buscador ---------- */
+const cuadrito = p => `<span class="cuadro${ancha(p) ? '' : ' maquina'}"><img src="${imagen(p)}" alt="" ${ancha(p) ? 'width="1200" height="630"' : 'width="300" height="300"'}></span>`;
+const blog = () => `<main class="pagina ancha" id="todos"><h1>${t('nav.blog')}</h1>
+  <div class="herramientas"><div class="filtros" role="group" aria-label="${t('filtrar')}">${[['', t('todos'), B4.posts.length], ...SECCIONES.map(s => [s.id, s.n, deSeccion(s).length])].map(([id, n, k]) => `<button type="button" data-id="${id}">${n} <i>${k}</i></button>`).join('')}</div>
+  <input id="busca" type="search" placeholder="${t('buscar')}" aria-label="${t('buscar')}"></div>
+  <a class="destacado"></a>
+  <div class="muro">${B4.posts.map(p => `<a class="fila" data-id="${p.id}" href="${enlace(p)}">${cuadrito(p)}<b>${corto(p)}</b><em>${seccion(p.s).n}</em><small></small></a>`).join('')}</div><p class="sub vacio" hidden>${t('vacio')}</p></main>`;
+
+/* la página de una plataforma: su logo y, debajo, una tapa por writeup */
+const plataforma = s => `<main class="pagina ancha"><div class="marca-pag"><div>${migas(`<a href="#/blog">${t('nav.blog')}</a>`, s.n)}<h1>${s.n}</h1><p class="sub">${cuenta(s)}</p></div>
+  <div class="viva"><canvas id="retrato" data-centro role="img" aria-label="${t('logo de', s.n)}"></canvas></div></div>
+  <div class="tapas${deSeccion(s).some(ancha) ? '' : ' maquinas'}">${deSeccion(s).map(p => `<a class="tapa" data-id="${p.id}" href="${enlace(p)}"><img src="${imagen(p)}" alt="" loading="lazy" ${ancha(p) ? 'width="1200" height="630"' : 'width="300" height="300"'}><span><b>${corto(p)}</b>${dato(p) ? `<em>${dato(p)}</em>` : ''}<span>${tecnicas(p)}</span></span></a>`).join('') || `<p class="sub">${t('sin writeups')}</p>`}</div></main>`;
 
 const proyectos = () => `<main class="pagina ancha"><h1>${t('nav.proyectos')}</h1>
   <article class="pieza"><div class="foto viva"><canvas id="retrato" data-centro role="img" aria-label="${t('escudo')}"></canvas></div>
-    <div><h2>BitBastion CTF</h2><p>${t('proy.ctf', RETOS)}</p>${flechita('https://github.com/b4rp/bitbastionctf', t('ver repo'))}${flechita('#/blog', t('leer writeups'))}</div></article>
+    <div><h2>BitBastion CTF</h2><p>${t('proy.ctf', RETOS)}</p>${flechita('https://github.com/b4rp/bitbastionctf', t('ver repo'))}${flechita('#/blog/bitbastion', t('leer writeups'))}</div></article>
   <article class="pieza"><div class="foto compara" style="--c:58%"><img src="portada-dia.jpg" alt="${t('portada dia')}" width="1366" height="768"><img src="portada-noche.jpg" alt="${t('portada noche')}" width="1366" height="768"><i></i><input type="range" min="0" max="100" value="58" aria-label="${t('comparar')}"></div>
     <div><h2>${t('este sitio')}</h2><p>${t('proy.sitio')}</p>${flechita('https://github.com/b4rp', t('ver github'))}</div></article></main>`;
 
-const HTB = 'https://app.hackthebox.com/public/users/96938', THM = 'https://tryhackme.com/p/b4rp';
+const [HTB, THM] = ['htb', 'thm'].map(id => REDES.find(r => r.id === id).u);
 const about = () => {
   const cert = (a, b) => `<p class="cert"><b>${a}</b><span>${b}</span></p>`;
   return `<main class="pagina ancha"><h1>${t('hola')}</h1><p class="grande medio">${t('about.p')}</p>
-  <p class="redes"><a href="https://github.com/b4rp">GitHub</a><a href="${HTB}">Hack The Box</a><a href="${THM}">TryHackMe</a><span>Discord: b4rp</span></p>
+  ${redes()}
   <div class="hilado"><ol class="hitos"><canvas aria-hidden="true"></canvas>${t('hitos', RETOS).map(([f, n, x]) => `<li><time>${f}</time><b>${n}</b><span>${x}</span></li>`).join('')}</ol>
   <div class="lado"><h2>${t('certificaciones')}</h2>${cert('CRTOM', 'Red Team Leaders')}${cert('CPPS', 'Hack &amp; Fix')}
     <h2>${t('plataformas')}</h2><p class="insignias"><a href="${HTB}"><img src="https://www.hackthebox.com/badge/image/96938" alt="Hack The Box"></a><a href="${THM}"><img src="https://tryhackme-badges.s3.amazonaws.com/b4rp.png" alt="TryHackMe"></a></p>
@@ -52,26 +67,53 @@ const about = () => {
 /* ---------- comportamiento ---------- */
 const soltar = [];   /* lo que hay que quitar al cambiar de página */
 const oir = (que, f, o) => { addEventListener(que, f, o); soltar.push(() => removeEventListener(que, f, o)); };
-/* al bajar, cada tramo trae su texto y su figura. desde: por cuál empezar */
-function recorrer(desde = 0) {
-  const caja = $('.recorrido'), ts = [...caja.querySelectorAll('.tramo')], ms = [...caja.querySelectorAll('.marcas button')], paso = () => innerHeight * .8, tope = i => Math.max(0, Math.min(ts.length - 1, i)); let actual = 0, turno = 0, reloj = 0;
-  /* con movimiento reducido, o si no se está mirando, no cambian */
-  const turnar = () => { clearTimeout(reloj); const l = TURNOS[ts[actual].dataset.forma]; if (l && !reducido) reloj = setTimeout(() => { if (!caja.isConnected) return; if (enPantalla && !document.hidden) formar(l[++turno % l.length][0]); turnar(); }, l[turno % l.length][1] * 1000); };
-  const ver = () => {
-    if (!caja.isConnected) return; const i = tope(Math.round((scrollY - caja.offsetTop) / paso())); if (i === actual) return; actual = i;
-    ts.forEach((e, j) => { e.classList.toggle('on', j === i); e.inert = j !== i; });
-    ms.forEach((e, j) => { e.classList.toggle('on', j === i); j === i ? e.setAttribute('aria-current', 'true') : e.removeAttribute('aria-current'); });
-    const l = TURNOS[ts[i].dataset.forma]; formar(l ? l[++turno % l.length][0] : ts[i].dataset.forma); turnar();
-  };
-  const ir = (i, suave = !reducido) => scrollTo({top: caja.offsetTop + tope(i) * paso(), behavior: suave ? 'smooth' : 'instant'});
-  oir('scroll', ver, {passive: true});
-  oir('keydown', e => { if (/^Arrow(Left|Right)$/.test(e.key) && !e.ctrlKey && !e.altKey && !e.metaKey && !e.target.closest('input,#tema')) ir(actual + (e.key === 'ArrowRight' ? 1 : -1)); });
-  ms.forEach((e, i) => e.onclick = () => ir(i));
-  vista.querySelectorAll('.alalista').forEach(a => a.onclick = e => { e.preventDefault(); $('#todos').scrollIntoView({behavior: reducido ? 'auto' : 'smooth'}); });
-  if (desde > 0) { ir(desde, false); ver(); } else turnar();
+/* el caballero ASCII del About se mueve solo mientras se ve: fuera de la pantalla se le guarda el turno */
+function caballero() {
+  const f = $('.caballero'); let ve = false;
+  const turno = () => { try { const w = f.contentWindow, pide = w.pide ||= w.requestAnimationFrame.bind(w); w.requestAnimationFrame = ve ? pide : g => { w.guardado = g; }; if (ve && w.guardado) { pide(w.guardado); w.guardado = null; } } catch {} };
+  const o = new IntersectionObserver(e => { ve = e[e.length - 1].isIntersecting; turno(); }); o.observe(f); f.addEventListener('load', turno); soltar.push(() => o.disconnect());
 }
-function buscador() {
-  const caja = $('#busca'), textos = new Map(B4.posts.map(p => [p.id, [p.t, titulo(p), evento(p), dato(p), lineaDe(p), desc(p), ...p.tags, ...p.tags.map(etiqueta), ...p.retos, ...retosDe(p)].join(' ').toLowerCase()]));
-  caja.oninput = () => { const v = caja.value.trim().toLowerCase(); let n = 0; vista.querySelectorAll('.fila').forEach(a => { const si = textos.get(a.dataset.id).includes(v); a.hidden = !si; n += si; }); $('.vacio').hidden = n > 0; };
+/* los escuditos se dibujan con la misma figura de formas.js */
+function escuditos() { vista.querySelectorAll('.escudito').forEach(c => { const g = c.getContext('2d'), k = c.height * .84 / 1000; g.translate(c.width / 2 - 500 * k, c.height / 2 - 492 * k); g.scale(k, k); FORMAS.bitbastion(g); }); }
+
+/* las escenas del inicio. Mientras el mouse o el teclado están sobre el menú o el contenido, no cambian; con movimiento reducido no pasan solas */
+let escenaVa = 0, vueltas = [];
+function escenas(sigue) {
+  const DURA = [7000, 8000, 8000, 8000], caja = $('#inicio'), es = [...caja.querySelectorAll('.tramo')], menu = $('#nav'), enlaces = [...menu.children], pasos = [...caja.querySelectorAll('.pasos button')];
+  let reloj = 0, espera = 0, sujeto = false, desde = null; if (!sigue) { escenaVa = 0; vueltas = [0, -1, -1, -1]; }
+  const marcar = () => {
+    es.forEach((e, k) => { e.classList.toggle('on', k === escenaVa); e.inert = k !== escenaVa; }); enlaces.forEach((a, k) => a.classList.toggle('activo', k === escenaVa - 1));
+    pasos.forEach((b, k) => k === escenaVa ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')); document.body.classList.toggle('solo-mascara', !escenaVa);   /* el nombre pasa arriba cuando el grande no está */
+  };
+  const seguir = () => { clearTimeout(reloj); if (!reducido && !sujeto) reloj = setTimeout(() => document.hidden ? seguir() : ver(escenaVa + 1), DURA[escenaVa]); };
+  const ver = i => { clearTimeout(espera); i = (i + es.length) % es.length; if (i !== escenaVa) { escenaVa = i; const f = es[i].dataset.forma.split(' '); marcar(); formar(f[++vueltas[i] % f.length]); } seguir(); };
+  const sujetar = v => { if (v !== sujeto) { sujeto = v; seguir(); } };
+  const pon = (e, que, f) => { e.addEventListener(que, f); soltar.push(() => e.removeEventListener(que, f)); }, raton = f => e => { if (e.pointerType === 'mouse') f(e); };
+  enlaces.forEach((a, i) => { pon(a, 'pointerenter', raton(() => { clearTimeout(espera); espera = setTimeout(() => ver(i + 1), 70); sujetar(true); })); pon(a, 'focus', () => { if (a.matches(':focus-visible')) { ver(i + 1); sujetar(true); } }); pon(a, 'blur', () => sujetar(false)); });
+  pon(menu, 'pointerleave', raton(() => { clearTimeout(espera); sujetar(false); }));
+  pon(caja, 'pointerover', raton(e => sujetar(!!e.target.closest('.tramo *')))); pon(caja, 'pointerleave', raton(() => sujetar(false)));
+  pon(caja, 'focusin', e => { if (e.target.matches(':focus-visible')) sujetar(true); }); pon(caja, 'focusout', () => sujetar(false));
+  /* en el celular: puntos, o deslizar el dedo hacia los lados */
+  pasos.forEach((b, i) => b.onclick = () => ver(i));
+  pon(caja, 'touchstart', e => { desde = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; }); pon(caja, 'touchend', e => { if (!desde) return; const d = e.changedTouches[0], x = d.clientX - desde[0], y = d.clientY - desde[1]; desde = null; if (Math.abs(x) > 45 && Math.abs(x) > Math.abs(y) * 1.5) ver(escenaVa + (x < 0 ? 1 : -1)); });
+  oir('keydown', e => { if (/^Arrow(Left|Right)$/.test(e.key) && !e.ctrlKey && !e.altKey && !e.metaKey && !e.target.closest('input,#tema')) ver(escenaVa + (e.key === 'ArrowRight' ? 1 : -1)); });
+  soltar.push(() => { clearTimeout(reloj); clearTimeout(espera); }); marcar(); seguir();
+}
+
+/* al filtrar, el grande pasa a ser el más nuevo de esa plataforma; al buscar, solo queda el muro */
+const llano = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function muro() {
+  const caja = $('#busca'), grande = $('.destacado'), botones = [...vista.querySelectorAll('.filtros button')], filas = [...vista.querySelectorAll('.fila')];
+  const textos = new Map(B4.posts.map(p => [p.id, llano([p.t, titulo(p), seccion(p.s).n, dato(p), desc(p), ...p.tags, ...p.tags.map(etiqueta), ...p.retos, ...retosDe(p)].join(' '))]));
+  /* bajo cada portada, los retos y las técnicas que coinciden con lo buscado */
+  const halla = (p, v) => v.length > 1 ? [...new Set([...retosDe(p), ...p.tags.map(etiqueta)])].filter(x => llano(x).includes(v)).slice(0, 3).join(' · ') : '';
+  const ver = () => {
+    const v = llano(caja.value.trim()), f = leido.filtro || '', l = B4.posts.filter(p => (!f || p.s === f) && textos.get(p.id).includes(v)), g = v ? null : l[0];
+    botones.forEach(b => b.setAttribute('aria-pressed', b.dataset.id === f)); grande.hidden = !g; $('.vacio').hidden = l.length > 0;
+    if (g) { grande.href = enlace(g); grande.dataset.id = g.id; grande.innerHTML = `${cuadrito(g)}<span><small>${f ? t('ultimo de', seccion(f).n) : t('ultimo')}</small><b>${corto(g)}</b><em>${seccion(g.s).n} · ${g.f}</em><span class="tecs">${g.tags.slice(0, 5).map(x => `<i>${etiqueta(x)}</i>`).join('')}</span><span class="leer">${t('leer')} →</span></span>`; }
+    filas.forEach(a => { const p = l.find(q => q.id === a.dataset.id); a.hidden = !p || p === g; a.lastChild.textContent = p && v ? halla(p, v) : ''; });
+  };
+  if (leido.filtro && !SECCIONES.some(s => s.id === leido.filtro)) leido.filtro = '';
+  botones.forEach(b => b.onclick = () => { leido = {filtro: b.dataset.id}; ver(); }); caja.oninput = ver; ver();
 }
 function comparador() { const c = $('.compara'); c.querySelector('input').oninput = e => c.style.setProperty('--c', e.target.value + '%'); }

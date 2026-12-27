@@ -5,7 +5,7 @@ const raiz = document.documentElement;
 const vista = $('#vista');
 
 /* ---------- retrato ---------- */
-let cv, x;
+let cv;
 const mouse = {x: -999, y: -999};
 let zonaFigura = null;   /* dónde está su cara, para que la red del fondo no la cruce */
 let W, H, paso, puntos = [], humo = [], animando = 0, enPantalla = true;
@@ -15,147 +15,157 @@ let W, H, paso, puntos = [], humo = [], animando = 0, enPantalla = true;
 const foto = new Image(); foto.src = 'hacker.svg';
 const GRIS = 0, ROJO = 1, EMBLEMA = 2, LENTE = 3, CODIGO = '01{}<>/$#;=x', DENSO = '#8%$0B&@', RAMPA = '.:-=+*#%@';
 
-/* La figura se compone píxel a píxel en memoria y se manda al lienzo de una vez: escribir miles de letras por cuadro
-   (o copiarlas como imágenes) frenaba toda la página en equipos sin aceleración. Cada letra se dibuja una sola vez,
-   en 16 posiciones de cuarto de píxel, para que la cabeza gire suave. */
-const MARGEN = 24;
-let letras = [], colores = [], claveMolde = '', imagen, pix, BW, BH, sucio = null;
-function moldear(texto, rojo) {
-  const clave = [paso, BW, texto, rojo].join(); if (clave === claveMolde) return; claveMolde = clave; letras = [];
-  const w = paso + 6, h = paso * 2 + 6, m = document.createElement('canvas'); m.width = w; m.height = h;
-  const g = m.getContext('2d', {willReadFrequently: true}); g.font = `700 ${paso + 1}px 'Space Mono', monospace`; g.textBaseline = 'top';
-  for (const l of RAMPA + DENSO) for (let k = 0; k < 16; k++) {
-    g.clearRect(0, 0, w, h); g.fillText(l, 2 + (k >> 2) / 4, 2 + (k & 3) / 4); const d = g.getImageData(0, 0, w, h).data, o = [], a = [];
-    for (let i = 0; i < w * h; i++) if (d[i * 4 + 3] > 10) { o.push(((i / w | 0) - 2) * BW + i % w - 2); a.push(d[i * 4 + 3]); }
-    letras.push({o: Int32Array.from(o), a: Uint8Array.from(a)});
-  }
-  colores = [texto, rojo].map(c => { g.clearRect(0, 0, 1, 1); g.fillStyle = c; g.fillRect(0, 0, 1, 1); const [r, v, b] = g.getImageData(0, 0, 1, 1).data; return b << 16 | v << 8 | r; });
-}
-document.fonts?.addEventListener('loadingdone', () => { claveMolde = ''; if (cv && cv.isConnected) nombres(); });
+/* cómo se dibujan las letras: letras.js */
+document.fonts?.addEventListener('loadingdone', () => { LETRAS.olvidar(); });
 
-function figura() {
-  const o = document.createElement('canvas'); o.width = W; o.height = H;
-  const g = o.getContext('2d', {willReadFrequently: true});
+function ubicar() {
   /* escritorio: a la derecha y apoyado abajo; pantalla angosta: centrado arriba, con el texto debajo */
-  const lado = alLado(); let alto = lado ? Math.min(H * .94, W * .54, 980) : Math.min(H * .5, W * .94);
+  const lado = alLado(); let alto = lado ? Math.min(H * .94, W * .54, 980) : Math.min(H * .47, W * .9);
   /* se corre un poco a la izquierda si la camita de Zeus le taparía el guante */
   const suelta = 'centro' in cv.dataset; if (suelta) alto = Math.min(W, H);
   const cx = suelta || !lado ? W / 2 : Math.max(W * .66, Math.min(W * .7, W - 250 - alto * .35)), base = suelta ? (H + alto) / 2 : lado ? H : 36 + alto, u = alto / 1000;
   zonaFigura = {x: cx, y: base - alto * .6, r: alto * .42, izq: cx - alto / 2, arriba: base - alto, u};
-  if (foto.complete && foto.naturalWidth) g.drawImage(foto, zonaFigura.izq, zonaFigura.arriba, alto, alto);
-  return g.getImageData(0, 0, W, H).data;
 }
-
-/* el nombre de cada portada, lo más grande posible sin pisar la figura */
-function nombres() {
-  const lista = [...vista.querySelectorAll('.nombre')]; if (!lista.length || !zonaFigura) return;
-  const lado = alLado(), izq = lista[0].getBoundingClientRect().left, hueco = lado ? zonaFigura.izq + 62 * zonaFigura.u - izq - 14 : W - 2 * izq, r = document.createRange();
-  lista.forEach(e => { e.style.fontSize = '100px'; r.selectNodeContents(e); const w = r.getBoundingClientRect().width; e.style.fontSize = Math.min(lado ? Math.min(150, H * .24) : 84, hueco / w * 100).toFixed(1) + 'px'; });
+/* lee un dibujo hecho en el recuadro de la figura (con un margen); lo de fuera está vacío y leerlo costaría de más */
+function leer(dibuja) {
+  const {izq, arriba, u} = zonaFigura, m = 80 * u, x = Math.max(0, Math.floor(izq - m)), y = Math.max(0, Math.floor(arriba - m)), w = Math.max(1, Math.min(W, Math.ceil(izq + 1000 * u + m)) - x), h = Math.max(1, Math.min(H, Math.ceil(arriba + 1000 * u + m)) - y);
+  const o = document.createElement('canvas'); o.width = w; o.height = h; const g = o.getContext('2d', {willReadFrequently: true}); g.translate(izq - x, arriba - y); dibuja(g, u); return {d: g.getImageData(0, 0, w, h).data, x, y, w, h};
+}
+/* recorre la rejilla de letras que cae en ese recuadro: sitio de la letra y sitio de su píxel */
+function rejilla({x, y, w, h}, f) {
+  const a = paso * .75; for (let py = Math.ceil(y / paso) * paso; py < y + h; py += paso) for (let c = Math.ceil(x / a); c * a < x + w; c++) f(c * a, py, ((py - y) * w + (c * a | 0) - x) * 4);
 }
 
 /* ---------- las mismas letras forman otra figura (formas.js) ----------
    'hacker' es Spider-Man, tal cual. Para las demás, cada letra recibe un destino nuevo; las que sobran se apagan y, si faltan, nacen más. */
-let forma = 'hacker', previa = 'hacker', gastadas = {}, nacio = 0;   /* nacio: cuándo empezó la figura de ahora */
+let forma = 'hacker', previa = 'hacker', gastadas = {};
 /* luz (o tinta, de día) → qué letra y cuánto se marca. De día todo lo dibujado se ve: nada se invierte, así no se pierden los tonos medios */
 const nivel = l => Math.min(8, l * 9 | 0), nivelDia = (rojo, l) => nivel(rojo ? .45 + .55 * l : l), deNoche = (rojo, l) => l < .09 ? 0 : rojo ? .3 + .7 * l : .16 + .84 * l ** 1.5, deDia = (rojo, l) => l < .09 ? 0 : rojo ? .7 + .3 * l : .32 + .68 * l;
+const trazar = (n, dia) => leer((g, u) => { g.scale(u, u); g.translate(45, 25); g.scale(.91, .91); FORMAS[n](g, dia); });
+let medias = {};   /* figuras a medio preparar: ya leídas de noche o de día */
+const alDia = () => { const de = [W, H, paso, zonaFigura.izq].join(); if (gastadas.de !== de) { gastadas = {de}; medias = {}; } };
 function blancos(n) {
-  const {izq, arriba, u} = zonaFigura, medidas = [W, H, izq].join(); if (gastadas.de !== medidas) gastadas = {de: medidas}; if (gastadas[n]) return gastadas[n];
-  const l = [], leer = dibuja => { const o = document.createElement('canvas'); o.width = W; o.height = H; const g = o.getContext('2d', {willReadFrequently: true}); g.translate(izq, arriba); g.scale(u, u); g.translate(45, 25); g.scale(.91, .91); dibuja(g); return g.getImageData(0, 0, W, H).data; }, tinta = g => FORMAS[n](g, true);
-  const d = leer(FORMAS[n]), vivo = FORMAS[n].vivo, color = FORMAS[n].aColor?.(), D = color ? d : leer(tinta);   /* las imágenes de Hack The Box conservan sus colores */
-  for (let py = 0; py < H; py += paso) for (let px = 0; px < W; px += paso * .75) {
-    const i = (py * W + (px | 0)) * 4, r = d[i], v = d[i + 1]; if (d[i + 3] < 100 && D[i + 3] < 100) continue; const luz = d[i + 3] < 100 ? 0 : r / 255, luz2 = D[i + 3] < 100 ? 0 : D[i] / 255; if (!color && luz < .09 && luz2 < .09) continue;
-    if (color) {   /* de noche, aclarado para que se lea sobre negro; de día, letras llenas */
-      const b = d[i + 2], m = Math.max(r, v, b, 1), brillo = m / 255, tinte = f => (Math.min(255, b * f) | 0) << 16 | (Math.min(255, v * f) | 0) << 8 | (Math.min(255, r * f) | 0) || 2;
-      l.push({x: px, y: py, tono: tinte((90 + m * .65) / m), dia: tinte(.92), c: 3 + (brillo * 5.9 | 0), c2: 8, a: .35 + .65 * brillo, a2: 1}); continue;
+  alDia(); if (gastadas[n]) return gastadas[n];
+  const l = [], noche = medias[n + 0] || trazar(n, false), {d} = noche, {d: D} = medias[n + 1] || trazar(n, true), color = FORMAS[n].color;   /* los logos de las plataformas conservan sus colores */
+  delete medias[n + 0]; delete medias[n + 1];
+  rejilla(noche, (px, py, i) => {
+    const r = d[i], v = d[i + 1]; if (d[i + 3] < 100 && D[i + 3] < 100) return; const luz = d[i + 3] < 100 ? 0 : r / 255, luz2 = D[i + 3] < 100 ? 0 : D[i] / 255; if (!color && luz < .09 && luz2 < .09) return;
+    if (color) {   /* de noche, los tonos oscuros se aclaran para que se lean sobre negro; de día, letras llenas */
+      const tinte = (d, i, f) => (Math.min(255, d[i + 2] * f) | 0) << 16 | (Math.min(255, d[i + 1] * f) | 0) << 8 | (Math.min(255, d[i] * f) | 0) || 2, m = Math.max(r, v, d[i + 2], 1), brillo = m / 255, de = d[i + 3] < 100 ? 0 : 1, dia = D[i + 3] < 100 ? 0 : 1;
+      l.push({x: px, y: py, tono: tinte(d, i, (90 + m * .65) / m), dia: tinte(D, i, 1), c: 3 + (brillo * 5.9 | 0), c2: 8, a: de * (.35 + .65 * brillo), a2: dia}); return;
     }
     const rojo = r - v > 45 && luz > 0, rojo2 = D[i] - D[i + 1] > 45 && luz2 > 0;
-    l.push({x: px, y: py, X: ((px - izq) / u - 45) / .91, Y: ((py - arriba) / u - 25) / .91, l: luz, vivo, rojo, rojo2, c: nivel(luz), c2: nivelDia(rojo2, luz2), a: deNoche(rojo, luz), a2: deDia(rojo2, luz2)});
-  }
+    l.push({x: px, y: py, rojo, rojo2, c: nivel(luz), c2: nivelDia(rojo2, luz2), a: deNoche(rojo, luz), a2: deDia(rojo2, luz2)});
+  });
   if (l.length) gastadas[n] = l; return l;
 }
+/* en los ratos libres deja listas las demás figuras de la página, de a un paso: así pasar de una a otra no da tirones */
+const libre = f => window.requestIdleCallback ? requestIdleCallback(f, {timeout: 1500}) : setTimeout(f, 60);
+let encargo = 0;
+async function adelantar() {
+  const mio = ++encargo, sigue = ms => new Promise(r => setTimeout(() => libre(r), ms)).then(() => mio === encargo && visible());
+  for (const n of [...vista.querySelectorAll('.tramo')].flatMap(e => e.dataset.forma.split(' '))) {
+    if (n === 'hacker' || gastadas[n]) continue; await FORMAS.espera(n); if (!await sigue(90)) return;
+    for (const dia of [0, 1]) { if (!await sigue(90)) return; alDia(); if (!gastadas[n]) medias[n + dia] ||= trazar(n, !!dia); }
+    if (!await sigue(90)) return; blancos(n);
+  }
+}
+/* de izquierda a derecha, con algo de desorden. Los índices viajan dentro del número: ordenar números es mucho más rápido */
+const enOrden = (l, ruido) => { const k = new Float64Array(l.length); for (let i = 0; i < l.length; i++) k[i] = Math.max(0, Math.round((l[i].x + Math.random() * ruido + 2000) * 32)) * 65536 + i; k.sort(); return Array.from(k, v => l[v % 65536]); };
 function formar(n, ya = reducido) {
-  if (n === forma && !ya) return; previa = forma; forma = n; nacio = performance.now(); if (!cv || !puntos.length) return;
+  if (n === forma && !ya) return; previa = forma; forma = n; if (!cv || !puntos.length) return;
   const T = n === 'hacker' ? null : blancos(n), ahora = performance.now(), ruido = W * .22;
   if (T && !T.length) { const mio = cv; FORMAS.espera(n).then(() => { if (forma === n && cv === mio && blancos(n).length) { forma = previa; formar(n, ya); } }); return; }   /* su imagen aún no llega */
   if (T) while (puntos.length < T.length) { const q = puntos[Math.random() * puntos.length | 0]; puntos.push({hx: q.hx, hy: q.hy, x: q.x, y: q.y, vx: 0, vy: 0, tipo: GRIS, c: 4, c2: 4, a: .4, a2: .4, giro: 0, mano: 0, extra: true, al: 0}); }
-  const orden = puntos.map(p => [p.x + Math.random() * ruido, p]).sort((a, b) => a[0] - b[0]), M = T && T.map(q => [q.x + Math.random() * ruido, q]).sort((a, b) => a[0] - b[0]);
+  const M = T && enOrden(T, ruido);
   let antes = -1;
-  orden.forEach(([, p], i) => {
-    if (T) { const j = Math.floor(i * M.length / orden.length); p.prox = j === antes ? {...M[j][1], sobra: true} : M[j][1]; antes = j; } else p.prox = null;
+  enOrden(puntos, ruido).forEach((p, i) => {
+    if (T) { const j = Math.floor(i * M.length / puntos.length); p.prox = j === antes ? {...M[j], sobra: true} : M[j]; antes = j; } else p.prox = null;
     if (ya) { p.t = p.prox; p.cuando = 0; p.al = (p.t ? p.t.sobra : p.extra) ? 0 : 1; p.x = p.t ? p.t.x : p.hx; p.y = p.t ? p.t.y : p.hy; } else p.cuando = ahora + Math.random() * 320;
   });
   if (reducido) cuadro();
 }
 
-function armar() {
-  const huellas = forma !== 'hacker' || previa !== 'hacker' ? puntos.filter(p => p.al !== 0).map(p => [p.x, p.y]) : [];
-  W = cv.width = cv.clientWidth; H = cv.height = cv.clientHeight; paso = W < 700 ? 4 : H > 880 ? 7 : 6; puntos = []; humo = [];
-  BW = W + MARGEN * 2; BH = H + MARGEN * 2; imagen = x.createImageData(BW, BH); pix = new Uint32Array(imagen.data.buffer); sucio = null;
-  const d = figura(), {izq, arriba, u} = zonaFigura, col = {};
-  nombres();
-  for (let py = 0; py < H; py += paso) for (let px = 0; px < W; px += paso * .75) {
-    const i = (py * W + (px | 0)) * 4, r = d[i], v = d[i + 1], b = d[i + 2]; if (d[i + 3] < 100) continue;
-    const tipo = v - b > 60 ? EMBLEMA : b - r > 60 ? LENTE : r - v > 45 ? ROJO : GRIS, luz = (tipo === ROJO ? r : v) / 255; if (luz < .09) continue;
+/* Spider-Man en letras; se lee una vez por tamaño y luego se copia */
+let moldes = new Map();
+function hacker() {
+  const clave = [W, H, paso, zonaFigura.izq, foto.complete && foto.naturalWidth].join(); if (moldes.has(clave)) return moldes.get(clave);
+  const {izq, arriba, u} = zonaFigura, col = {}, l = [], hay = foto.complete && foto.naturalWidth, z = leer((g, u) => { if (hay) g.drawImage(foto, 0, 0, 1000 * u, 1000 * u); }), {d} = z;
+  rejilla(z, (px, py, i) => {
+    const r = d[i], v = d[i + 1], b = d[i + 2]; if (d[i + 3] < 100) return;
+    const tipo = v - b > 60 ? EMBLEMA : b - r > 60 ? LENTE : r - v > 45 ? ROJO : GRIS, luz = (tipo === ROJO ? r : v) / 255; if (luz < .09) return;
     const k = Math.min(8, luz * 9 | 0), linea = !tipo && luz > .8,   /* contornos: se marcan en los dos temas */
       dx = (px - izq) / u, dy = (py - arriba) / u;
-    const p = {hx: px, hy: py, x: reducido ? px : Math.random() * W, y: reducido ? py : Math.random() * H, vx: 0, vy: 0, tipo,
+    const p = {hx: px, hy: py, x: px, y: py, vx: 0, vy: 0, tipo,
       /* oscuro: lo iluminado brilla; claro: al revés, como dibujo a lápiz (el rojo es rojo en los dos) */
       c: k, c2: tipo || linea ? k : 8 - k, a: tipo ? .3 + .7 * luz : .16 + .84 * luz ** 1.5, a2: tipo ? .55 + .45 * luz : linea ? .95 : .3 + .7 * (1 - luz) ** 1.25,
       /* la cara gira más que la capucha; el cuerpo y el portátil quedan quietos */
       giro: ((dx - 500) / 212) ** 2 + ((dy - 420) / 305) ** 2 < 1 ? 1 : dy < 690 ? .4 : 0,
-      mano: tipo === ROJO && dy > 870 ? (dx < 500 ? -1 : 1) : 0};
+      mano: tipo === ROJO && dy > 870 ? (dx < 500 ? -1 : 1) : 0, al: 1, t: null, prox: null, cuando: 0, extra: false, ojo: 0, f: 0, n: 0};
     if (tipo === LENTE) { p.f = py / paso | 0; p.n = px * 7 | 0; const e = col[px] ||= {a: py, b: py, l: []}; e.b = py; e.l.push(p); }
-    puntos.push(p);
-  }
+    l.push(p);
+  });
   /* a qué altura del lente está cada punto: así se entrecierra */
   Object.values(col).forEach(({a, b, l}) => l.forEach(p => p.ojo = Math.abs((p.hy - (a + b) / 2) / ((b - a) / 2 || 1))));
-  puntos.sort((p, q) => p.tipo - q.tipo);
+  l.sort((p, q) => p.tipo - q.tipo); if (hay) { if (moldes.size > 5) moldes.clear(); moldes.set(clave, l); } return l;
+}
+function armar() {
+  const huellas = forma !== 'hacker' || previa !== 'hacker' ? puntos.filter(p => p.al > .04).map(p => [p.x, p.y]) : [];
+  LETRAS.medir(cv); W = cv.width; H = cv.height; paso = W < 700 ? 4 : H > 880 ? 7 : 6; humo = [];
+  ubicar(); puntos = hacker().map(p => ({...p, x: reducido ? p.hx : Math.random() * W, y: reducido ? p.hy : Math.random() * H}));
   if (huellas.length) puntos.forEach(p => { [p.x, p.y] = huellas[Math.random() * huellas.length | 0]; });
   if (forma !== 'hacker') { const n = forma; formar(n, true); if (!reducido) puntos.forEach(p => { [p.x, p.y] = huellas.length ? huellas[Math.random() * huellas.length | 0] : [Math.random() * W, Math.random() * H]; }); }
 }
 
 let mx = 0, my = 0, abierto = 1, atento = 0;
-function cuadro() {
-  const estilo = getComputedStyle(raiz), ver = n => estilo.getPropertyValue(n), texto = ver('--texto'), rojo = ver('--alerta');
+let tintas = [], temaVisto = null;
+/* f: cuánto tiempo pasó, en sesentavos de segundo. Con tirones, los resortes dan varios pasos chicos: se ve igual de rápido y no se descontrola */
+/* las figuras de figuras.js se mueven mientras se ven: antes de cada cuadro se cambia el sitio y la luz de sus letras */
+let enEscena = '', nace = 0;
+function animar() {
+  if (forma !== enEscena) { enEscena = forma; nace = performance.now(); }
+  const mueve = FORMAS[forma]?.mueve, l = gastadas[forma]; if (!mueve || !l || reducido) return;
+  const {izq, arriba, u} = zonaFigura, s = (performance.now() - nace) / 1000; let q; const p = {a: (X, Y) => { q.x = izq + (45 + .91 * X) * u; q.y = arriba + (25 + .91 * Y) * u; }};
+  for (q of l) {
+    if (q.X === undefined) { q.X = ((q.x - izq) / u - 45) / .91; q.Y = ((q.y - arriba) / u - 25) / .91; q.r0 = q.rojo; q.lz = q.rojo ? (q.a - .3) / .7 : q.a <= .16 ? 0 : ((q.a - .16) / .84) ** (1 / 1.5); }
+    mueve(q, s, p);
+  }
+}
+function cuadro(f = 1) {
+  animar();
+  if (temaVisto !== raiz.dataset.tema) { temaVisto = raiz.dataset.tema; const e = getComputedStyle(raiz); tintas = ['--texto', '--alerta'].map(v => e.getPropertyValue(v).trim()); }
+  const veces = Math.max(1, Math.ceil(f / 1.25)), h = f / veces, frenoA = .8 ** h, frenoB = .84 ** h, llega = a => 1 - (1 - a) ** f, {letra} = LETRAS;
   const radio = Math.min(110, W * .18), claro = raiz.dataset.tema === 'claro', s = reducido ? 0 : performance.now() / 1000;
-  x.clearRect(0, 0, W, H); x.textBaseline = 'top'; moldear(texto, rojo);
-  if (sucio) for (let f = sucio[1]; f < sucio[3]; f++) pix.fill(0, f * BW + sucio[0], f * BW + sucio[2]);
-  let x0 = BW, y0 = BH, x1 = 0, y1 = 0;
-  const letra = (i, fila, alfa, X, Y) => {
-    X += MARGEN; Y += MARGEN; if (!(X >= 4 && Y >= 4 && X < BW - paso - 8 && Y < BH - paso * 2 - 8)) return;
-    const cx = X | 0, cy = Y | 0, {o, a} = letras[i * 16 + ((X - cx) * 4 | 0) * 4 + ((Y - cy) * 4 | 0)], b = cy * BW + cx, c = fila < 2 ? colores[fila] : fila;
-    for (let j = 0; j < o.length; j++) { const k = b + o[j], v = a[j] * alfa | 0; if (v > pix[k] >>> 24) pix[k] = v << 24 | c; }
-    if (cx < x0) x0 = cx; if (cx > x1) x1 = cx; if (cy < y0) y0 = cy; if (cy > y1) y1 = cy;
-  };
   const {x: fx, y: fy, r: fr, izq, arriba, u} = zonaFigura, hay = mouse.x > -900, lejos = Math.hypot(mouse.x - fx, mouse.y - fy);
+  LETRAS.moldear([[RAMPA + DENSO, paso + 1, true], [CODIGO, Math.max(9, 17 * u)]], tintas); LETRAS.empezar();
   const boton = performance.now() < atento;   /* al cambiar el tema se vuelve hacia el interruptor */
   /* mira hacia el mouse; entrecierra los lentes si se lo acercan y parpadea cada tanto */
   if (!reducido) {
-    mx += ((boton ? 1 : hay ? Math.max(-1, Math.min(1, (mouse.x - fx) / (W * .4))) : Math.sin(s * .5) * .35) - mx) * (boton ? .14 : .06);
-    my += ((boton ? -1 : hay ? Math.max(-1, Math.min(1, (mouse.y - fy) / (H * .5))) : Math.sin(s * .37) * .25) - my) * (boton ? .14 : .06);
-    abierto += ((s % 5.3 < .16 ? .06 : hay && lejos < fr * 1.1 ? .55 : 1) - abierto) * .35;
+    mx += ((boton ? 1 : hay ? Math.max(-1, Math.min(1, (mouse.x - fx) / (W * .4))) : Math.sin(s * .5) * .35) - mx) * llega(boton ? .14 : .06);
+    my += ((boton ? -1 : hay ? Math.max(-1, Math.min(1, (mouse.y - fy) / (H * .5))) : Math.sin(s * .37) * .25) - my) * llega(boton ? .14 : .06);
+    abierto += ((s % 5.3 < .16 ? .06 : hay && lejos < fr * 1.1 ? .55 : 1) - abierto) * llega(.35);
   }
   const gx = mx * 26 * u, gy = my * 18 * u + Math.sin(s * 1.6) * 2 * u, late = reducido ? 1 : .72 + .28 * Math.sin(s * 2.2);
   const tecla = [-1, 1].map(m => reducido ? 0 : Math.max(0, Math.sin(s * 13 + m * 1.6)) * (Math.sin(s * 1.1 + m) > -.5 ? -9 : 0) * u);
-  let tipo = -1, fila = 0;
-  const reloj = performance.now(), flota = reducido ? 0 : Math.sin(s * 1.1) * 7 * u; tipo = -2;
+  let tipo = -2, fila = 0;
+  const reloj = performance.now(), flota = reducido ? 0 : Math.sin(s * 1.1) * 7 * u, apaga = llega(.1);
+  /* un resorte hacia (a, b); el mouse aparta las letras que tiene cerca */
+  const tirar = (p, a, b, k, freno) => {
+    let ex = 0, ey = 0; if (hay) { const dx = p.x - mouse.x, dy = p.y - mouse.y, d = Math.hypot(dx, dy); if (d < radio && d > 1) { const e = (1 - d / radio) * 3 / d; ex = dx * e; ey = dy * e; } }
+    for (let i = 0; i < veces; i++) { p.vx = (p.vx + ((a - p.x) * k + ex) * h) * freno; p.vy = (p.vy + ((b - p.y) * k + ey) * h) * freno; p.x += p.vx * h; p.y += p.vy * h; }
+  };
   for (const p of puntos) {
     if (p.cuando && reloj > p.cuando) { p.t = p.prox; p.cuando = 0; }
-    const q = p.t; p.al = (p.al ?? 1) + (((q ? q.sobra : p.extra) ? 0 : 1) - (p.al ?? 1)) * .1;
+    const q = p.t; p.al += (((q ? q.sobra : p.extra) ? 0 : 1) - p.al) * apaga;
     if (q) {
-      const dx = p.x - mouse.x, dy = p.y - mouse.y, d = Math.hypot(dx, dy); if (d < radio && d > 1) { const f = (1 - d / radio) * 3; p.vx += dx / d * f; p.vy += dy / d * f; }
-      p.vx = (p.vx + (q.x - p.x) * .055) * .8; p.vy = (p.vy + (q.y - p.y) * .055) * .8; p.x += p.vx; p.y += p.vy; if (p.al < .04) continue;
+      tirar(p, q.x, q.y, .055, frenoA); if (p.al < .04) continue;
       /* en pleno viaje son código suelto; al llegar, dibujan. Lo rojo se mueve un poco más: da profundidad */
-      if (q.vivo) { q.vivo(q, reducido ? 3 : (reloj - nacio) / 1000, claro); q.rojo2 = q.rojo; q.c = nivel(q.l); q.c2 = nivelDia(q.rojo, q.l); q.a = deNoche(q.rojo, q.l); q.a2 = deDia(q.rojo, q.l); }
       const viaja = Math.abs(p.vx) + Math.abs(p.vy) > 3.2, rojo = claro ? q.rojo2 : q.rojo, a = claro ? q.a2 : q.a, hondo = rojo ? .8 : .4; if (!a) continue;
       letra(viaja ? RAMPA.length + (p.hx + p.hy | 0) % DENSO.length : claro ? q.c2 : q.c, q.tono ? claro ? q.dia : q.tono : +!!rojo, (viaja ? .55 : a * (rojo ? .8 + .2 * late : 1)) * p.al, p.x + gx * hondo, p.y + gy * hondo + flota); continue;
     }
     if (p.al < .04) { p.x = p.hx; p.y = p.hy; continue; }
     if (p.tipo !== tipo) { tipo = p.tipo; fila = +(tipo === ROJO || tipo === EMBLEMA); }
-    const dx = p.x - mouse.x, dy = p.y - mouse.y, d = Math.hypot(dx, dy);
-    if (d < radio && d > 1) { const f = (1 - d / radio) * 3; p.vx += dx / d * f; p.vy += dy / d * f; }
-    p.vx = (p.vx + (p.hx - p.x) * .035) * .84; p.vy = (p.vy + (p.hy - p.y) * .035) * .84;
-    p.x += p.vx; p.y += p.vy;
+    tirar(p, p.hx, p.hy, .035, frenoB);
     const X = p.x + gx * p.giro, Y = p.y + gy * p.giro + (p.mano ? tecla[p.mano < 0 ? 0 : 1] : 0);
     if (tipo === LENTE) {
       if (p.ojo > abierto) continue;
@@ -164,45 +174,32 @@ function cuadro() {
     }
     letra(claro ? p.c2 : p.c, fila, (tipo === EMBLEMA ? late : claro ? p.a2 : p.a) * p.al, X, Y);
   }
-  if (x1) { sucio = [Math.max(0, x0 - 3), Math.max(0, y0 - 3), Math.min(BW, x1 + paso + 6), Math.min(BH, y1 + paso * 2 + 6)]; x.putImageData(imagen, -MARGEN, -MARGEN, sucio[0], sucio[1], sucio[2] - sucio[0], sucio[3] - sucio[1]); } else sucio = null;
   /* código que sale de la pantalla y sube */
   if (!reducido) {
-    if (forma === 'hacker' && humo.length < 34 && Math.random() < .35) humo.push({x: izq + (300 + Math.random() * 400) * u, y: arriba + 745 * u, v: (.35 + Math.random() * .6) * u * 2.2, c: CODIGO[Math.random() * CODIGO.length | 0], t: 0, r: Math.random() < .3});
-    x.font = `${Math.max(9, 17 * u)}px 'Space Mono', monospace`;
-    humo = humo.filter(h => (h.t += .009) < 1);
-    for (const h of humo) { h.y -= h.v; x.globalAlpha = Math.sin(h.t * Math.PI) * .85; x.fillStyle = h.r ? rojo : texto; x.fillText(h.c, h.x + Math.sin(h.t * 7 + h.x) * 3, h.y); }
+    if (forma === 'hacker' && humo.length < 34 && Math.random() < .35 * f) humo.push({x: izq + (300 + Math.random() * 400) * u, y: arriba + 745 * u, v: (.35 + Math.random() * .6) * u * 2.2, c: Math.random() * CODIGO.length | 0, t: 0, r: Math.random() < .3});
+    humo = humo.filter(o => (o.t += .009 * f) < 1);
+    for (const o of humo) { o.y -= o.v * f; letra(RAMPA.length + DENSO.length + o.c, +o.r, Math.sin(o.t * Math.PI) * .85, o.x + Math.sin(o.t * 7 + o.x) * 3, o.y); }
   }
-  x.globalAlpha = 1;
+  LETRAS.terminar();
 }
 const visible = () => enPantalla && !!cv && cv.isConnected;
-/* como mucho unos 60 cuadros por segundo: en pantallas más rápidas no se acelera */
-let ultimo = 0;
-function bucle(t) { if (!visible()) { animando = 0; return; } if (t - ultimo > 14) { ultimo = t; cuadro(); } animando = requestAnimationFrame(bucle); }
-function seguir() { if (reducido) { if (cv && cv.isConnected) cuadro(); } else if (!animando && visible()) animando = requestAnimationFrame(bucle); }
+/* con tarjeta gráfica, a todo lo que dé la pantalla; sin ella, unas 60-70 veces por segundo y siempre a intervalos parejos */
+let ultimo = 0; const turnoLetras = RITMO(.45);
+function bucle(t) { if (!visible()) { animando = 0; return; } turnoLetras(t, LETRAS.grafica ? 0 : 9.5, () => { cuadro(ultimo ? Math.min(6, (t - ultimo) * .06) : 1); ultimo = t; }); animando = requestAnimationFrame(bucle); }
+function seguir() { if (reducido) { if (cv && cv.isConnected) cuadro(); } else if (!animando && visible()) { ultimo = 0; animando = requestAnimationFrame(bucle); } }
 const mirarRetrato = new IntersectionObserver(e => { enPantalla = e[e.length - 1].isIntersecting; seguir(); });
 
 function montarRetrato() {
-  cv = $('#retrato'); x = cv.getContext('2d'); enPantalla = true;
-  cv.onpointermove = e => { const r = cv.getBoundingClientRect(); mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top; };
-  cv.onpointerleave = cv.onpointerup = cv.onpointercancel = () => { mouse.x = mouse.y = -999; };
+  cv = LETRAS.montar($('#retrato')); enPantalla = true;
+  const zona = $('#inicio') || cv;   /* en el inicio también mira si el mouse está sobre el texto */
+  zona.onpointermove = e => { const r = cv.getBoundingClientRect(); mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top; };
+  zona.onpointerleave = zona.onpointerup = zona.onpointercancel = () => { mouse.x = mouse.y = -999; };
   mirarRetrato.disconnect(); mirarRetrato.observe($('#inicio') || cv);
-  armar(); seguir();
+  armar(); seguir(); if (!reducido) setTimeout(adelantar, 1100);
   if (!foto.complete) foto.addEventListener('load', () => { if (cv && cv.isConnected) { armar(); seguir(); } }, {once: true});
 }
 
-/* ---------- voz interior: cambia las frases aquí ---------- */
-let turnoVoz = 0;
-async function hablar() {
-  const mio = ++turnoVoz, el = $('#voz'), pausa = ms => new Promise(r => setTimeout(r, ms));
-  const sigue = () => mio === turnoVoz && el.isConnected;
-  const FRASES = t('voz');
-  if (reducido) { el.textContent = FRASES[2]; return; }
-  for (let i = 0; sigue(); i = (i + 1) % FRASES.length) {
-    el.textContent = '';
-    for (const c of FRASES[i]) { await pausa(45); if (!sigue()) return; el.textContent += c; }
-    await pausa(2600);
-  }
-}
+addEventListener('retrato', () => { if (cv) montarRetrato(); });
 
 /* ---------- páginas ---------- */
 const enlace = p => `#/post/${p.id}`;
@@ -226,10 +223,10 @@ const cargar = id => B4.cuerpo[id] ? Promise.resolve() : cargando[id] ||= new Pr
 });
 const cuerpo = id => `<div class="cuerpo">${B4.cuerpo[clave(id)] || `<p class="sub">${t('cargando')}</p>`}</div>`;
 const soloEs = id => LANG === 'en' && !enIngles(id) ? `<p class="aviso">${t('solo es')}</p>` : '';
-const articulo = p => `<main class="pagina lectura"><nav id="indice" aria-label="${t('indice')}"></nav><div class="texto">${migas(`<a href="#/blog">${t('nav.blog')}</a>`, corto(p).toLowerCase())}
-  <h1>${titulo(p)}</h1><p class="sub">${p.f} · ${p.c}</p><p class="temas">${[...new Set(p.tags.map(etiqueta))].map(g => '#' + g).join(' ')}</p>
+const articulo = p => `<main class="pagina lectura"><nav id="indice" aria-label="${t('indice')}"></nav><div class="texto">${migas(`<a href="#/blog">${t('nav.blog')}</a>`, `<a href="#/blog/${p.s}">${seccion(p.s).n}</a>`, corto(p).toLowerCase())}
+  <h1>${titulo(p)}</h1><p class="sub">${p.f} · ${seccion(p.s).n}</p><p class="temas">${[...new Set(p.tags.map(etiqueta))].map(g => '#' + g).join(' ')}</p>
   <div class="acciones"><button type="button" id="compartir"><i data-icono="enlace"></i><span>${t('copiar enlace')}</span></button></div>
-  <img class="banner ${p.c.toLowerCase()}" src="${enIngles(p.id)?.img || p.img}" alt="">
+  <img class="banner ${ancha(p) ? 'ctf' : 'maquina'}" src="${enIngles(p.id)?.img || p.img}" alt="">
   <p class="entrada">${desc(p)}</p>${soloEs(p.id)}
   ${cuerpo(p.id)}</div></main>`;
 
@@ -293,29 +290,33 @@ const pide = () => {
   const [ruta, id] = location.hash.replace(/^#\/?/, '').split('/');
   return ruta === 'post' && B4.posts.some(o => o.id === id) ? clave(id) : '';
 };
-let leido = '';   /* al volver de un writeup, la lista abre en el suyo */
-function pintar() {
+let leido = {};   /* al volver de un writeup, la lista se abre en su portada (id), con el filtro que tenía */
+const aLaVista = cuales => { const e = leido.id && [...vista.querySelectorAll(cuales)].find(o => o.dataset.id === leido.id && !o.hidden); if (e && e.getBoundingClientRect().bottom > innerHeight) e.scrollIntoView({block: 'center', behavior: 'instant'}); };
+/* sigue: al cambiar de idioma, el inicio se queda en la escena en que estaba */
+function pintar(sigue = false) {
   const [ruta, id] = location.hash.replace(/^#\/?/, '').split('/');
   const p = ruta === 'post' && B4.posts.find(o => o.id === id), falta = pide();
   if (falta && !B4.cuerpo[falta]) cargar(falta).then(() => { if (pide() === falta && B4.cuerpo[falta]) pintar(); });
+  const s = ruta === 'blog' && SECCIONES.find(o => o.id === id), portada = !p && !['blog', 'proyectos', 'about'].includes(ruta);
   titulos = []; cv = null; soltar.splice(0).forEach(f => f());
   if (p) vista.innerHTML = articulo(p);
+  else if (s) vista.innerHTML = plataforma(s);
   else if (ruta === 'blog') vista.innerHTML = blog();
   else if (ruta === 'proyectos') vista.innerHTML = proyectos();
   else if (ruta === 'about') vista.innerHTML = about();
   else vista.innerHTML = inicio();
-  pintarIconos(vista); aparecer();
+  document.body.classList.toggle('en-inicio', portada); document.body.classList.remove('solo-mascara');
+  pintarIconos(vista); escuditos(); aparecer();
   scrollTo({top: 0, behavior: 'instant'});
-  document.title = p ? titulo(p) + ' | b4rp' : ['blog', 'proyectos', 'about'].includes(ruta) ? t('nav.' + ruta) + ' | b4rp' : 'b4rp';
+  document.title = p ? titulo(p) + ' | b4rp' : s ? s.n + ' | b4rp' : ['blog', 'proyectos', 'about'].includes(ruta) ? t('nav.' + ruta) + ' | b4rp' : 'b4rp';
   document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('activo', a.getAttribute('href') === '#/' + (p ? 'blog' : ruta)));
-  if (p) { montarPost(); leido = p.id; }
-  else if (ruta === 'about') ANIM.hilo($('.hitos'));
+  if (p) { montarPost(); leido = {...leido, s: p.s, id: p.id}; }
+  else if (ruta === 'about') { ANIM.hilo($('.hitos')); caballero(); }
+  else if (ruta === 'blog' && !s) { muro(); aLaVista('.destacado,.fila'); }
   else {
     /* las letras parten de la figura que se estaba viendo */
-    previa = forma; forma = ruta === 'proyectos' ? 'escudo' : $('.tramo').dataset.forma; montarRetrato();
-    if (ruta === 'proyectos') comparador(); else recorrer(ruta === 'blog' ? B4.posts.findIndex(o => o.id === leido) : 0);
-    if (ruta === 'blog') buscador(); if ($('#voz')) hablar();
-    if (ruta !== 'blog') leido = '';
+    previa = forma; if (!portada || !sigue) forma = s ? s.id : portada ? 'hacker' : 'escudo'; montarRetrato();
+    if (s) { aLaVista('.tapa'); leido = {...leido, s: s.id}; } else { leido = {}; portada ? escenas(sigue) : comparador(); }
   }
   alDesplazar();
 }
@@ -333,9 +334,9 @@ addEventListener('hashchange', navegar);
 const barra = $('#progreso');
 barra.innerHTML = '<i></i>';
 function alDesplazar() {
-  const max = raiz.scrollHeight - innerHeight, leyendo = titulos.length > 0;
-  barra.firstChild.style.width = (leyendo ? (max > 0 ? Math.min(1, scrollY / max) : 1) * 100 : 0) + '%';
-  $('#subir').hidden = scrollY < 400;
+  const leyendo = titulos.length > 0; $('#subir').hidden = scrollY < 400;
+  if (!leyendo) { barra.firstChild.style.width = 0; return; }   /* fuera de los writeups no hay progreso ni índice que medir */
+  const max = raiz.scrollHeight - innerHeight; barra.firstChild.style.width = (max > 0 ? Math.min(1, scrollY / max) : 1) * 100 + '%';
   let actual = 0; titulos.forEach((h, i) => { if (h.getBoundingClientRect().top < innerHeight * .35) actual = i; });
   if (leyendo && max > 0 && scrollY >= max - 2) actual = titulos.length - 1;
   const marca = $('#indice .lista > i');
@@ -372,7 +373,9 @@ addEventListener('idioma', async () => {
   const mio = ++turnoIdioma, hash = location.hash, falta = pide();
   if (falta && !B4.cuerpo[falta]) await Promise.race([cargar(falta), new Promise(r => setTimeout(r, 2500))]);
   if (mio !== turnoIdioma) return;
-  const volver = lugar(); pintar(); if (hash === location.hash) volver();
+  const volver = lugar(); pintar(true); if (hash === location.hash) volver();
 });
-traducirFijos(); FORMAS.prepararZeus();
+/* el pie solo se anima mientras se ve */
+new IntersectionObserver(e => $('footer').classList.toggle('vivo', e[e.length - 1].isIntersecting)).observe($('footer'));
+traducirFijos();
 pintarIconos(); pintar();

@@ -19,10 +19,11 @@
     T.radios.forEach((o, i) => { const s = T.radios[(i + 1) % n]; o.red.push(T.centro, s); s.red.push(o); T.centro.red.push(o); });
     telas.push(T); return T;
   }
-  /* el texto de la portada que se ve: las telas se quedan a su alrededor, no detrás */
+  /* el texto de las escenas del inicio, todas ocupan el mismo sitio: las telas se quedan a su alrededor, no detrás */
 function leerTexto() {
     const e = document.querySelector('.tramo.on'), r = document.createRange(); texto = null; if (!e) return; altura = e.getBoundingClientRect().top;
-    for (const w = document.createTreeWalker(e, 4); w.nextNode();) { if (!w.currentNode.data.trim()) continue; r.selectNodeContents(w.currentNode); const b = r.getBoundingClientRect(); if (b.width) texto = texto ? {x1: Math.min(texto.x1, b.left), x2: Math.max(texto.x2, b.right), y1: Math.min(texto.y1, b.top), y2: Math.max(texto.y2, b.bottom)} : {x1: b.left, x2: b.right, y1: b.top, y2: b.bottom}; }
+    const suma = b => { if (b.width) texto = texto ? {x1: Math.min(texto.x1, b.left), x2: Math.max(texto.x2, b.right), y1: Math.min(texto.y1, b.top), y2: Math.max(texto.y2, b.bottom)} : {x1: b.left, x2: b.right, y1: b.top, y2: b.bottom}; };
+    for (const e of document.querySelectorAll('.tramo')) { e.querySelectorAll('img,canvas,svg').forEach(o => suma(o.getBoundingClientRect())); for (const w = document.createTreeWalker(e, 4); w.nextNode();) if (w.currentNode.data.trim()) { r.selectNodeContents(w.currentNode); suma(r.getBoundingClientRect()); } }
   }
   const hastaTexto = (x, y) => { if (!texto) return [1e4, 0, 0]; const dx = x - Math.max(texto.x1, Math.min(texto.x2, x)), dy = y - Math.max(texto.y1, Math.min(texto.y2, y)), d = Math.hypot(dx, dy);
     if (d) return [d, dx / d, dy / d]; const mx = x - (texto.x1 + texto.x2) / 2, my = y - (texto.y1 + texto.y2) / 2, m = Math.hypot(mx, my) || 1; return [0, mx / m, my / m]; };
@@ -69,8 +70,15 @@ function leerTexto() {
     const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, cx = mx + (X(a.T.centro) - mx) * .2, cy = my + (Y(a.T.centro) - my) * .2, u = 1 - p;
     return [u * u * x1 + 2 * u * p * cx + p * p * x2, u * u * y1 + 2 * u * p * cy + p * p * y2];
   }
+  /* dónde están la figura, el texto de la portada y las listas. Se mide solo cuando la página se mueve o cambia: hacerlo en cada cuadro obliga al navegador a recalcularla entera */
+  let sitios = null;
+  const mirar = () => sitios ||= {
+    figura: cv && cv.isConnected && zonaFigura ? cv.getBoundingClientRect() : null, tramo: document.querySelector('.tramo.on')?.getBoundingClientRect().top,
+    otros: [...document.querySelectorAll('#todos,footer .frase')].map(o => o.getBoundingClientRect()).filter(b => b.width && b.bottom > -60 && b.top < H + 60)
+  };
+  const olvidar = () => { sitios = null; };
   /* sitios donde una araña se ve: dentro de la pantalla, bajo la cabecera y fuera de la cara de la figura */
-  const enCara = (x, y) => cv && cv.isConnected && zonaFigura && Math.hypot(x - zonaFigura.x, y - cv.getBoundingClientRect().top - zonaFigura.y) < zonaFigura.r;
+  const enCara = (x, y) => { const b = mirar().figura; return b && Math.hypot(x - zonaFigura.x, y - b.top - zonaFigura.y) < zonaFigura.r; };
   const seVe = q => { const [x, y] = lugar(q); return x > 16 && x < W - 16 && y > 84 && y < H - 16 && !enCara(x, y) && hastaCama(x, y)[0] > 4; };
   const viva = T => T.vida - T.edad > FIN && T.edad > .8;
   function pasos({T, i, k}) {   /* por dónde se puede seguir sin salir de la tela */
@@ -97,7 +105,7 @@ function leerTexto() {
     }
   }
   function mover(dt, t) {
-    const k = dt * 60, freno = .9 ** k; if (t > mira) { mira = t + 800; leerTexto(); } situar(dt, t);
+    const k = dt * 60, freno = .9 ** k; if (t > mira) { mira = t + 800; leerTexto(); olvidar(); } situar(dt, t);
     for (const n of nodos) {
       n.rojo = Math.max(0, n.rojo - dt / 2); let fx = -n.dx * .03, fy = -n.dy * .03;
       for (const o of n.red) { fx += (o.dx - n.dx) * .035; fy += (o.dy - n.dy) * .035; }   /* la vibración pasa por los hilos */
@@ -201,21 +209,22 @@ function leerTexto() {
     g.globalAlpha = 1; for (const s of [...aranas, ...(colgada ? [colgada] : [])]) s.cuerpo.dibujar(g, color.texto, color.alerta);
     /* todo se apaga detrás de la figura y de los textos. La portada se queda fija al bajar: su sitio se lee del lienzo */
     g.globalCompositeOperation = 'destination-out';
-    if (cv && cv.isConnected && zonaFigura) {
-      const {x, y, r, arriba, u} = zonaFigura, caja = cv.getBoundingClientRect(), cara = forma === 'hacker', cx = caja.left + x, cy = caja.top + (cara ? y : arriba + 475 * u), R = cara ? r * 1.05 : 545 * u;
+    const {figura: caja, tramo: alto, otros} = mirar();
+    if (caja && cv?.isConnected) {
+      const {x, y, r, arriba, u} = zonaFigura, cara = forma === 'hacker', cx = caja.left + x, cy = caja.top + (cara ? y : arriba + 475 * u), R = cara ? r * 1.05 : 545 * u;
       if (cy + R > 0) { const d = g.createRadialGradient(cx, cy, cara ? r * .6 : 400 * u, cx, cy, R); d.addColorStop(0, '#000'); d.addColorStop(1, '#0000'); g.fillStyle = d; g.fillRect(cx - R, cy - R, R * 2, R * 2); }
     }
-    g.globalAlpha = .9; const e = document.querySelector('.tramo.on'); if (texto && e) apagar(texto.x1, texto.y1 + e.getBoundingClientRect().top - altura, texto.x2 - texto.x1, texto.y2 - texto.y1, 48);
-    for (const o of document.querySelectorAll('.marcas,#todos,footer .frase')) { const b = o.getBoundingClientRect(); if (b.width) apagar(b.left, b.top, b.width, b.height, 34); }
+    g.globalAlpha = .9; if (texto && alto !== undefined) apagar(texto.x1, texto.y1 + alto - altura, texto.x2 - texto.x1, texto.y2 - texto.y1, 48);
+    for (const b of otros) apagar(b.left, b.top, b.width, b.height, 34);
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   }
-  function bucle(t) { mover(Math.min(.034, (t - antes) / 1000), t); antes = t; dibujar(); cuadro = requestAnimationFrame(bucle); }
+  /* va más lento que la pantalla: es el fondo y se mueve poco. Leyendo, todavía menos, para no gastar batería */
+  const turno = RITMO(.25);
+  function bucle(t) { turno(t, document.body.classList.contains('leyendo') ? 26 : 9.5, () => { mover(Math.max(0, Math.min(.05, (t - antes) / 1000)), t); antes = t; dibujar(); }); cuadro = requestAnimationFrame(bucle); }
 
-  addEventListener('resize', () => { medir(); dibujar(); });
+  addEventListener('resize', () => { olvidar(); medir(); dibujar(); });
+  addEventListener('scroll', olvidar, {passive: true}); new MutationObserver(olvidar).observe(document.getElementById('vista'), {childList: true});
   new MutationObserver(() => { colores(); dibujar(); }).observe(document.documentElement, {attributeFilter: ['data-tema']});
-  /* pasada la portada hay texto: el fondo baja de tono */
-  const bajar = () => document.body.classList.toggle('abajo', scrollY > innerHeight * .5);
-  addEventListener('scroll', bajar, {passive: true}); bajar();
   medir(); colores(); dibujar();
   if (quieto) return;   /* movimiento reducido: todo queda dibujado, sin moverse */
 
