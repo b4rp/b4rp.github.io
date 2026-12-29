@@ -1,15 +1,775 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" data-tema="oscuro">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><base href="/"><script>history.replaceState(null, "", '/' + location.search + '#/post/crypto'); document.querySelector("base").remove()</script><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>BitBastion CTF — Crypto | b4rp</title>
 <meta name="description" content="Writeup técnico de la categoría Crypto del CTF BitBastion (10 retos): César y cifrado afín por fuerza bruta, capas de encoding, Vigenère, XOR con texto plano conocido y de clave repetida, RSA con exponente 3 y raíz cúbica, crackeo de hashes por longitud y el ataque de primo compartido (gcd) contra RSA de 2048 bits.">
-<meta property="og:type" content="article"><meta property="og:site_name" content="b4rp"><meta property="og:title" content="BitBastion CTF — Crypto | b4rp"><meta property="og:description" content="Writeup técnico de la categoría Crypto del CTF BitBastion (10 retos): César y cifrado afín por fuerza bruta, capas de encoding, Vigenère, XOR con texto plano conocido y de clave repetida, RSA con exponente 3 y raíz cúbica, crackeo de hashes por longitud y el ataque de primo compartido (gcd) contra RSA de 2048 bits.">
+<meta property="og:type" content="article"><meta property="og:site_name" content="b4rp"><meta property="og:title" content="BitBastion CTF — Crypto"><meta property="og:description" content="Writeup técnico de la categoría Crypto del CTF BitBastion (10 retos): César y cifrado afín por fuerza bruta, capas de encoding, Vigenère, XOR con texto plano conocido y de clave repetida, RSA con exponente 3 y raíz cúbica, crackeo de hashes por longitud y el ataque de primo compartido (gcd) contra RSA de 2048 bits.">
 <meta property="og:url" content="https://b4rp.github.io/posts/bitbastion-crypto/"><meta property="og:image" content="https://b4rp.github.io/contenido/img/bitbastion/crypto.png"><meta name="twitter:card" content="summary_large_image">
-<link rel="icon" type="image/svg+xml" href="/icono.svg">
-<script>location.replace('/' + location.search + '#/post/crypto')</script>
-<meta http-equiv="refresh" content="1;url=/#/post/crypto">
-<style>body{margin:0;padding:40px;background:#0b0b0d;color:#ededee;font:16px monospace}a{color:#ff4d50}</style>
+<link rel="canonical" href="https://b4rp.github.io/posts/bitbastion-crypto/">
+<link rel="alternate" hreflang="es" href="https://b4rp.github.io/posts/bitbastion-crypto/"><link rel="alternate" hreflang="en" href="https://b4rp.github.io/en/posts/bitbastion-crypto/"><link rel="alternate" hreflang="x-default" href="https://b4rp.github.io/posts/bitbastion-crypto/">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "BitBastion CTF — Crypto", "description": "Writeup técnico de la categoría Crypto del CTF BitBastion (10 retos): César y cifrado afín por fuerza bruta, capas de encoding, Vigenère, XOR con texto plano conocido y de clave repetida, RSA con exponente 3 y raíz cúbica, crackeo de hashes por longitud y el ataque de primo compartido (gcd) contra RSA de 2048 bits.", "inLanguage": "es", "datePublished": "2026-12-09T08:15:00-03:00", "image": "https://b4rp.github.io/contenido/img/bitbastion/crypto.png", "url": "https://b4rp.github.io/posts/bitbastion-crypto/", "keywords": ["cesar", "rot13", "vigenere", "xor", "known-plaintext", "rsa", "cube-root", "hashes", "gcd", "afin", "repeating-key-xor"], "author": {"@type": "Person", "name": "b4rp", "url": "https://b4rp.github.io/"}}</script>
+<link rel="alternate" type="application/atom+xml" title="b4rp" href="feed.xml">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" type="image/svg+xml" href="icono.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Space+Grotesk:wght@700&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="estilo.css?v=90">
+<link rel="stylesheet" href="extras.css?v=90">
 </head>
-<body><p>Esta página se movió: <a href="/#/post/crypto">BitBastion CTF — Crypto | b4rp</a></p></body>
+<body>
+<canvas id="fondo" aria-hidden="true"></canvas>
+<div id="progreso" aria-hidden="true"></div>
+<header class="barra-sup"><div>
+  <a class="logo" href="#/"><i class="logo-ico" aria-hidden="true"><svg viewBox="0 0 48 48" width="38" height="38"><path fill="#2b2b31" stroke="var(--texto)" stroke-width="1.8" stroke-linejoin="round" d="M24 2C11.5 2 5.5 12.5 5.5 25c0 5 .5 8-2.5 13.5C8.5 44 15 46 24 46s15.5-2 21-7.5C42 33 42.5 30 42.5 25 42.5 12.5 36.5 2 24 2Z"/><path fill="#0b0b0d" d="M24 5.5C14 5.5 9 13.5 9 23.5c0 9 5.5 20 15 20s15-11 15-20c0-10-5-18-15-18Z"/><path fill="#e31e24" d="M24 7.5C15.5 7.5 11 14 11 22.5c0 5.5 1.4 9.8 4.3 13.2 2.6 3 5 5.8 8.7 5.8s6.1-2.8 8.7-5.8C35.6 32.3 37 28 37 22.5 37 14 32.5 7.5 24 7.5Z"/><path fill="#120203" d="M23.3 29.2C21 24.6 15.7 23.4 11.7 17c-1.7 5.8-.9 13 3.8 17.2 3.3-.6 6.4-2.2 7.8-5Z"/><path class="mirada" fill="#fff" d="M20.7 28.6c-1.7-2.7-5.2-3.9-7.3-7-.8 2.7-.3 7.6 2.7 10 1.9.2 4.3-.9 4.6-3Z"/><g transform="translate(48 0) scale(-1 1)"><path fill="#120203" d="M23.3 29.2C21 24.6 15.7 23.4 11.7 17c-1.7 5.8-.9 13 3.8 17.2 3.3-.6 6.4-2.2 7.8-5Z"/><path class="mirada" fill="#fff" d="M20.7 28.6c-1.7-2.7-5.2-3.9-7.3-7-.8 2.7-.3 7.6 2.7 10 1.9.2 4.3-.9 4.6-3Z"/></g></svg></i>b4rp</a>
+  <button id="menu" type="button" data-ia="menu" aria-label="Menú" aria-expanded="false"><i data-icono="menu"></i></button>
+  <nav id="nav"><a href="#/blog" data-i="nav.blog">Writeups</a><a href="#/proyectos" data-i="nav.proyectos">Proyectos</a><a href="#/about" data-i="nav.about">About</a></nav>
+  <button id="buscador" type="button" data-ia="buscar todo" aria-label="Buscar en todo el sitio" aria-haspopup="dialog"><i data-icono="lupa"></i><kbd>Ctrl K</kbd></button>
+  <button id="idioma" type="button" data-ia="idioma" aria-label="Cambiar idioma"><b data-l="es">ES</b><b data-l="en">EN</b></button>
+  <button id="tema" type="button" role="switch" data-ia="tema" aria-label="Cambiar tema" aria-checked="true"></button>
+</div></header>
+
+<div id="vista"><main class="pagina lectura"><div class="texto"><h1>BitBastion CTF — Crypto</h1><p class="entrada">Writeup técnico de la categoría Crypto del CTF BitBastion (10 retos): César y cifrado afín por fuerza bruta, capas de encoding, Vigenère, XOR con texto plano conocido y de clave repetida, RSA con exponente 3 y raíz cúbica, crackeo de hashes por longitud y el ataque de primo compartido (gcd) contra RSA de 2048 bits.</p><div class="cuerpo"><blockquote class="prompt-info">
+  <p>Writeups de la categoría <strong>Crypto</strong> del <strong>CTF de BitBastion</strong>, la más matemática. Crypto va de
+entender <em>por qué</em> algo es débil, no de adivinar. Cada reto muestra un error concreto:
+un espacio de claves minúsculo (César, afín), encadenar encodings creyéndolos cifrado, reutilizar la
+clave, un exponente demasiado pequeño, hashes sin sal o primos generados con poca entropía.
+Expando el código a versiones legibles (nada de one-liners) e incluyo la derivación.</p>
+</blockquote>
+
+<blockquote class="prompt-tip">
+  <p>Los archivos de estos retos están en el repositorio público
+<a target="_blank" rel="noopener" href="https://github.com/b4rp/bitbastionctf"><code>b4rp/bitbastionctf</code></a>, carpeta
+<code>ediciones/2026-2/crypto/</code>. Clónalo para levantarlos en tu propia máquina y resolverlos tú mismo
+(sin flags ni soluciones: esas están aquí, en el writeup).</p>
+</blockquote>
+
+<h2 id="s-índice">Índice</h2>
+
+<div class="tabla"><table>
+  <thead>
+    <tr>
+      <th style="text-align: left">#</th>
+      <th style="text-align: left">Reto</th>
+      <th style="text-align: left">Dificultad</th>
+      <th style="text-align: left">Puntos</th>
+      <th style="text-align: left">Error criptográfico</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: left">01</td>
+      <td style="text-align: left">Ave, César</td>
+      <td style="text-align: left">Easy</td>
+      <td style="text-align: left">50</td>
+      <td style="text-align: left">Espacio de claves de 25</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">02</td>
+      <td style="text-align: left">Cebolla</td>
+      <td style="text-align: left">Easy</td>
+      <td style="text-align: left">50</td>
+      <td style="text-align: left">Encoding confundido con cifrado</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">03</td>
+      <td style="text-align: left">Le Chiffre</td>
+      <td style="text-align: left">Medium</td>
+      <td style="text-align: left">100</td>
+      <td style="text-align: left">Vigenère con clave adivinable</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">04</td>
+      <td style="text-align: left">Exclusivo</td>
+      <td style="text-align: left">Hard</td>
+      <td style="text-align: left">150</td>
+      <td style="text-align: left">XOR + texto plano conocido</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">05</td>
+      <td style="text-align: left">Tres es multitud</td>
+      <td style="text-align: left">Hard</td>
+      <td style="text-align: left">150</td>
+      <td style="text-align: left">RSA con e=3 y mensaje pequeño</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">06</td>
+      <td style="text-align: left">Tres candados</td>
+      <td style="text-align: left">Medium</td>
+      <td style="text-align: left">100</td>
+      <td style="text-align: left">Hashes sin sal</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">07</td>
+      <td style="text-align: left">Primos clonados</td>
+      <td style="text-align: left">Insane</td>
+      <td style="text-align: left">300</td>
+      <td style="text-align: left">RSA con primo compartido (gcd)</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">08</td>
+      <td style="text-align: left">Transformación afín</td>
+      <td style="text-align: left">Easy</td>
+      <td style="text-align: left">50</td>
+      <td style="text-align: left">Afín: espacio de claves de 312</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">09</td>
+      <td style="text-align: left">Exponente pequeño</td>
+      <td style="text-align: left">Medium</td>
+      <td style="text-align: left">100</td>
+      <td style="text-align: left">RSA con e=3 sin padding (raíz cúbica)</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">10</td>
+      <td style="text-align: left">La clave se repite</td>
+      <td style="text-align: left">Medium</td>
+      <td style="text-align: left">100</td>
+      <td style="text-align: left">XOR de clave repetida (crib conocido)</td>
+    </tr>
+  </tbody>
+</table></div>
+
+<hr />
+
+<h2 id="s-01--ave-césar-50-pts">01 — Ave, César (50 pts)</h2>
+
+<blockquote>
+  <p><em>Un emperador romano usaba este truco para hablar con sus generales.</em></p>
+</blockquote>
+
+<p>El <strong>cifrado César</strong>: desplazar cada letra un número fijo de posiciones. Solo hay 25 claves
+posibles, así que se prueban todas (ataque de fuerza bruta).</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="sh">"""</span><span class="s">Fuerza bruta de los 25 desplazamientos posibles del cifrado César.</span><span class="sh">"""</span>
+<span class="kn">import</span> <span class="n">re</span>
+
+<span class="n">texto</span> <span class="o">=</span> <span class="nf">open</span><span class="p">(</span><span class="sh">"</span><span class="s">pergamino.txt</span><span class="sh">"</span><span class="p">).</span><span class="nf">read</span><span class="p">()</span>
+
+<span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nf">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">26</span><span class="p">):</span>
+    <span class="n">descifrado</span> <span class="o">=</span> <span class="sh">""</span>
+    <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">texto</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">c</span><span class="p">.</span><span class="nf">isascii</span><span class="p">()</span> <span class="ow">and</span> <span class="n">c</span><span class="p">.</span><span class="nf">isalpha</span><span class="p">():</span>
+            <span class="k">if</span> <span class="n">c</span><span class="p">.</span><span class="nf">islower</span><span class="p">():</span>
+                <span class="n">base</span> <span class="o">=</span> <span class="nf">ord</span><span class="p">(</span><span class="sh">"</span><span class="s">a</span><span class="sh">"</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">base</span> <span class="o">=</span> <span class="nf">ord</span><span class="p">(</span><span class="sh">"</span><span class="s">A</span><span class="sh">"</span><span class="p">)</span>
+            <span class="c1"># Restar el desplazamiento k, módulo 26.
+</span>            <span class="n">descifrado</span> <span class="o">+=</span> <span class="nf">chr</span><span class="p">((</span><span class="nf">ord</span><span class="p">(</span><span class="n">c</span><span class="p">)</span> <span class="o">-</span> <span class="n">base</span> <span class="o">-</span> <span class="n">k</span><span class="p">)</span> <span class="o">%</span> <span class="mi">26</span> <span class="o">+</span> <span class="n">base</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">descifrado</span> <span class="o">+=</span> <span class="n">c</span>
+    <span class="n">m</span> <span class="o">=</span> <span class="n">re</span><span class="p">.</span><span class="nf">search</span><span class="p">(</span><span class="sa">r</span><span class="sh">"</span><span class="s">BitBastion\{[^}]+\}</span><span class="sh">"</span><span class="p">,</span> <span class="n">descifrado</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">m</span><span class="p">:</span>
+        <span class="nf">print</span><span class="p">(</span><span class="sa">f</span><span class="sh">"</span><span class="s">desplazamiento </span><span class="si">{</span><span class="n">k</span><span class="si">}</span><span class="s">: </span><span class="si">{</span><span class="n">m</span><span class="p">.</span><span class="nf">group</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="si">}</span><span class="sh">"</span><span class="p">)</span>
+        <span class="k">break</span>
+</code></pre></div></div>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c"># En consola, ROT13 (desplazamiento 13) de un tirón:</span>
+<span class="nb">echo</span> <span class="s2">"&lt;texto&gt;"</span> | <span class="nb">tr</span> <span class="s1">'A-Za-z'</span> <span class="s1">'N-ZA-Mn-za-m'</span>
+</code></pre></div></div>
+
+<h3 id="s-flag">Flag</h3>
+
+<pre><code class="language-text">BitBastion{julio_cesar_estaria_orgulloso}
+</code></pre>
+
+<hr />
+
+<h2 id="s-02--cebolla-50-pts">02 — Cebolla (50 pts)</h2>
+
+<blockquote>
+  <p><em>Como las cebollas, esta flag tiene capas. Pela una por una hasta llegar al centro.</em></p>
+</blockquote>
+
+<p>Varias <strong>codificaciones</strong> anidadas, no cifrado. La pista avisa que una capa es ROT13. El
+truco es identificar cada capa por su alfabeto: base64 (<code>A-Za-z0-9+/</code>, <code>=</code> de relleno),
+base32 (mayúsculas + <code>2-7</code>), hex (<code>0-9a-f</code>), ROT13 (texto legible pero “rotado”).</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kn">import</span> <span class="n">base64</span>
+<span class="kn">import</span> <span class="n">codecs</span>
+
+<span class="n">s</span> <span class="o">=</span> <span class="nf">open</span><span class="p">(</span><span class="sh">"</span><span class="s">cebolla.txt</span><span class="sh">"</span><span class="p">).</span><span class="nf">read</span><span class="p">().</span><span class="nf">strip</span><span class="p">()</span>
+
+<span class="n">s</span> <span class="o">=</span> <span class="n">base64</span><span class="p">.</span><span class="nf">b64decode</span><span class="p">(</span><span class="n">s</span><span class="p">).</span><span class="nf">decode</span><span class="p">()</span>   <span class="c1"># capa 1: base64
+</span><span class="n">s</span> <span class="o">=</span> <span class="n">codecs</span><span class="p">.</span><span class="nf">decode</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="sh">"</span><span class="s">rot13</span><span class="sh">"</span><span class="p">)</span>      <span class="c1"># capa 2: ROT13 (no es encoding, es sustitución)
+</span><span class="n">s</span> <span class="o">=</span> <span class="n">base64</span><span class="p">.</span><span class="nf">b32decode</span><span class="p">(</span><span class="n">s</span><span class="p">).</span><span class="nf">decode</span><span class="p">()</span>   <span class="c1"># capa 3: base32
+</span><span class="n">s</span> <span class="o">=</span> <span class="nb">bytes</span><span class="p">.</span><span class="nf">fromhex</span><span class="p">(</span><span class="n">s</span><span class="p">).</span><span class="nf">decode</span><span class="p">()</span>      <span class="c1"># capa 4: hexadecimal
+</span><span class="n">s</span> <span class="o">=</span> <span class="n">base64</span><span class="p">.</span><span class="nf">b64decode</span><span class="p">(</span><span class="n">s</span><span class="p">).</span><span class="nf">decode</span><span class="p">()</span>   <span class="c1"># capa 5: base64
+</span>
+<span class="nf">print</span><span class="p">(</span><span class="n">s</span><span class="p">)</span>
+</code></pre></div></div>
+
+<p>En <strong>CyberChef</strong> se resuelve arrastrando operaciones <em>From Base64 / ROT13 / From Base32 /
+From Hex</em>; la “varita mágica” (Magic) detecta varias capas sola.</p>
+
+<h3 id="s-flag-1">Flag</h3>
+
+<pre><code class="language-text">BitBastion{c4p4s_y_m4s_c4p4s}
+</code></pre>
+
+<blockquote class="prompt-warning">
+  <p>Lección: base64/base32/hex <strong>no cifran nada</strong>, solo cambian la representación. Si no hay
+clave, no hay secreto.</p>
+</blockquote>
+
+<hr />
+
+<h2 id="s-03--le-chiffre-100-pts">03 — Le Chiffre (100 pts)</h2>
+
+<blockquote>
+  <p><em>Un diplomático francés del siglo XVI creyó haber inventado el cifrado indescifrable.</em>
+Pista: <em>“la clave es lo que defiende al club, pero sin los bits”</em>.</p>
+</blockquote>
+
+<p>El <strong>cifrado de Vigenère</strong>: un César cuyo desplazamiento cambia letra a letra según una clave
+que se repite. La pista resuelve la clave: lo que defiende un castillo es un <strong>bastión</strong>, y
+“sin los bits” apunta a quitar <code>BIT</code> de <code>BITBASTION</code> → la clave es <strong><code>BASTION</code></strong>.</p>
+
+<p>Vigenère es vulnerable porque la clave se <strong>repite</strong>: con texto suficiente, análisis de
+Kasiski + frecuencias la recuperan. Aquí ni hace falta, porque es adivinable.</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="sh">"""</span><span class="s">Descifra Vigenère con las palabras candidatas de la pista.</span><span class="sh">"""</span>
+<span class="kn">import</span> <span class="n">re</span>
+
+<span class="n">texto</span> <span class="o">=</span> <span class="nf">open</span><span class="p">(</span><span class="sh">"</span><span class="s">carta.txt</span><span class="sh">"</span><span class="p">).</span><span class="nf">read</span><span class="p">()</span>
+
+<span class="k">def</span> <span class="nf">descifrar</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">clave</span><span class="p">):</span>
+    <span class="n">salida</span> <span class="o">=</span> <span class="sh">""</span>
+    <span class="n">i</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">t</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">c</span><span class="p">.</span><span class="nf">isascii</span><span class="p">()</span> <span class="ow">and</span> <span class="n">c</span><span class="p">.</span><span class="nf">isalpha</span><span class="p">():</span>
+            <span class="k">if</span> <span class="n">c</span><span class="p">.</span><span class="nf">islower</span><span class="p">():</span>
+                <span class="n">base</span> <span class="o">=</span> <span class="nf">ord</span><span class="p">(</span><span class="sh">"</span><span class="s">a</span><span class="sh">"</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">base</span> <span class="o">=</span> <span class="nf">ord</span><span class="p">(</span><span class="sh">"</span><span class="s">A</span><span class="sh">"</span><span class="p">)</span>
+            <span class="n">desplazamiento</span> <span class="o">=</span> <span class="nf">ord</span><span class="p">(</span><span class="n">clave</span><span class="p">[</span><span class="n">i</span> <span class="o">%</span> <span class="nf">len</span><span class="p">(</span><span class="n">clave</span><span class="p">)])</span> <span class="o">-</span> <span class="nf">ord</span><span class="p">(</span><span class="sh">"</span><span class="s">A</span><span class="sh">"</span><span class="p">)</span>
+            <span class="n">salida</span> <span class="o">+=</span> <span class="nf">chr</span><span class="p">((</span><span class="nf">ord</span><span class="p">(</span><span class="n">c</span><span class="p">)</span> <span class="o">-</span> <span class="n">base</span> <span class="o">-</span> <span class="n">desplazamiento</span><span class="p">)</span> <span class="o">%</span> <span class="mi">26</span> <span class="o">+</span> <span class="n">base</span><span class="p">)</span>
+            <span class="n">i</span> <span class="o">+=</span> <span class="mi">1</span>   <span class="c1"># el índice de la clave solo avanza con letras
+</span>        <span class="k">else</span><span class="p">:</span>
+            <span class="n">salida</span> <span class="o">+=</span> <span class="n">c</span>
+    <span class="k">return</span> <span class="n">salida</span>
+
+<span class="k">for</span> <span class="n">clave</span> <span class="ow">in</span> <span class="p">[</span><span class="sh">"</span><span class="s">BASTION</span><span class="sh">"</span><span class="p">,</span> <span class="sh">"</span><span class="s">BIT</span><span class="sh">"</span><span class="p">,</span> <span class="sh">"</span><span class="s">BITBASTION</span><span class="sh">"</span><span class="p">,</span> <span class="sh">"</span><span class="s">CLUB</span><span class="sh">"</span><span class="p">,</span> <span class="sh">"</span><span class="s">BITS</span><span class="sh">"</span><span class="p">]:</span>
+    <span class="n">m</span> <span class="o">=</span> <span class="n">re</span><span class="p">.</span><span class="nf">search</span><span class="p">(</span><span class="sa">r</span><span class="sh">"</span><span class="s">BitBastion\{[^}]+\}</span><span class="sh">"</span><span class="p">,</span> <span class="nf">descifrar</span><span class="p">(</span><span class="n">texto</span><span class="p">,</span> <span class="n">clave</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">m</span><span class="p">:</span>
+        <span class="nf">print</span><span class="p">(</span><span class="sa">f</span><span class="sh">"</span><span class="s">clave </span><span class="si">{</span><span class="n">clave</span><span class="si">}</span><span class="s">: </span><span class="si">{</span><span class="n">m</span><span class="p">.</span><span class="nf">group</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="si">}</span><span class="sh">"</span><span class="p">)</span>
+        <span class="k">break</span>
+</code></pre></div></div>
+
+<h3 id="s-flag-2">Flag</h3>
+
+<pre><code class="language-text">BitBastion{v1g3n3r3_n0_3s_t4n_s3gur0}
+</code></pre>
+
+<hr />
+
+<h2 id="s-04--exclusivo-150-pts">04 — Exclusivo (150 pts)</h2>
+
+<blockquote>
+  <p><em>Ciframos la flag con XOR y una clave secreta de 5 bytes. Te damos el script (sin la clave)
+y el resultado. XOR es irrompible, ¿verdad?</em></p>
+</blockquote>
+
+<p>El material entregado:</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1"># cifrar.py  (la clave viene censurada)
+</span><span class="n">clave</span> <span class="o">=</span> <span class="sa">b</span><span class="sh">"</span><span class="s">?????</span><span class="sh">"</span>  <span class="c1"># 5 bytes. ¡Secreta!
+</span>
+<span class="k">def</span> <span class="nf">xor</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
+    <span class="k">return</span> <span class="nf">bytes</span><span class="p">(</span><span class="n">b</span> <span class="o">^</span> <span class="n">key</span><span class="p">[</span><span class="n">i</span> <span class="o">%</span> <span class="nf">len</span><span class="p">(</span><span class="n">key</span><span class="p">)]</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="nf">enumerate</span><span class="p">(</span><span class="n">data</span><span class="p">))</span>
+
+<span class="n">flag</span> <span class="o">=</span> <span class="nf">open</span><span class="p">(</span><span class="sh">"</span><span class="s">flag.txt</span><span class="sh">"</span><span class="p">,</span> <span class="sh">"</span><span class="s">rb</span><span class="sh">"</span><span class="p">).</span><span class="nf">read</span><span class="p">().</span><span class="nf">strip</span><span class="p">()</span>
+<span class="nf">print</span><span class="p">(</span><span class="nf">xor</span><span class="p">(</span><span class="n">flag</span><span class="p">,</span> <span class="n">clave</span><span class="p">).</span><span class="nf">hex</span><span class="p">())</span>
+</code></pre></div></div>
+
+<h3 id="s-el-ataque-texto-plano-conocido">El ataque: texto plano conocido</h3>
+
+<p>XOR con clave de un solo uso (<em>one-time pad</em>) sí es irrompible, pero aquí la clave es <strong>corta
+y se repite</strong> cada 5 bytes. Y conocemos el principio del texto plano: <strong>toda</strong> flag empieza
+por <code>BitBastion{</code> (11 bytes). Como <code>cifrado = plano ⊕ clave</code>, entonces
+<code>clave = cifrado ⊕ plano</code>. Con 11 bytes conocidos recuperamos de sobra los 5 de la clave (y
+hasta la verificamos, porque los 5 primeros y los 5 siguientes deben coincidir).</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="sh">"""</span><span class="s">Ataque de texto plano conocido contra XOR de clave repetida.</span><span class="sh">"""</span>
+<span class="kn">import</span> <span class="n">re</span>
+
+<span class="n">texto</span> <span class="o">=</span> <span class="nf">open</span><span class="p">(</span><span class="sh">"</span><span class="s">cifrado.txt</span><span class="sh">"</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="sh">"</span><span class="s">utf-8</span><span class="sh">"</span><span class="p">).</span><span class="nf">read</span><span class="p">()</span>
+<span class="n">hexa</span> <span class="o">=</span> <span class="n">re</span><span class="p">.</span><span class="nf">search</span><span class="p">(</span><span class="sa">r</span><span class="sh">"</span><span class="s">[0-9a-f]{16,}</span><span class="sh">"</span><span class="p">,</span> <span class="n">texto</span><span class="p">).</span><span class="nf">group</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>   <span class="c1"># el archivo trae una línea de texto antes del hex
+</span><span class="n">cifrado</span> <span class="o">=</span> <span class="nb">bytes</span><span class="p">.</span><span class="nf">fromhex</span><span class="p">(</span><span class="n">hexa</span><span class="p">)</span>
+
+<span class="n">conocido</span> <span class="o">=</span> <span class="sa">b</span><span class="sh">"</span><span class="s">BitBastion{</span><span class="sh">"</span>   <span class="c1"># sabemos cómo empieza la flag
+</span>
+<span class="c1"># clave[i] = cifrado[i] XOR plano[i]; con 11 bytes sacamos los 5 de la clave.
+</span><span class="n">clave_larga</span> <span class="o">=</span> <span class="nf">bytes</span><span class="p">(</span><span class="n">c</span> <span class="o">^</span> <span class="n">p</span> <span class="k">for</span> <span class="n">c</span><span class="p">,</span> <span class="n">p</span> <span class="ow">in</span> <span class="nf">zip</span><span class="p">(</span><span class="n">cifrado</span><span class="p">,</span> <span class="n">conocido</span><span class="p">))</span>
+<span class="n">clave</span> <span class="o">=</span> <span class="n">clave_larga</span><span class="p">[:</span><span class="mi">5</span><span class="p">]</span>
+
+<span class="c1"># Desciframos todo repitiendo la clave de 5 bytes.
+</span><span class="n">flag</span> <span class="o">=</span> <span class="nf">bytes</span><span class="p">(</span><span class="n">b</span> <span class="o">^</span> <span class="n">clave</span><span class="p">[</span><span class="n">i</span> <span class="o">%</span> <span class="mi">5</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="nf">enumerate</span><span class="p">(</span><span class="n">cifrado</span><span class="p">))</span>
+<span class="nf">print</span><span class="p">(</span><span class="sh">"</span><span class="s">Clave:</span><span class="sh">"</span><span class="p">,</span> <span class="n">clave</span><span class="p">)</span>
+<span class="nf">print</span><span class="p">(</span><span class="sh">"</span><span class="s">Flag:</span><span class="sh">"</span><span class="p">,</span> <span class="n">flag</span><span class="p">.</span><span class="nf">decode</span><span class="p">())</span>
+</code></pre></div></div>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>python solve.py
+<span class="c"># Flag: BitBastion{x0r_t13n3_m3m0r14}</span>
+</code></pre></div></div>
+
+<h3 id="s-flag-3">Flag</h3>
+
+<pre><code class="language-text">BitBastion{x0r_t13n3_m3m0r14}
+</code></pre>
+
+<blockquote class="prompt-warning">
+  <p>El nombre lo resume: <em>XOR tiene memoria</em>. La clave que se repite deja su huella. Un
+one-time pad real exige clave <strong>tan larga como el mensaje</strong>, aleatoria y de un solo uso.</p>
+</blockquote>
+
+<hr />
+
+<h2 id="s-05--tres-es-multitud-150-pts">05 — Tres es multitud (150 pts)</h2>
+
+<blockquote>
+  <p><em>Implementamos RSA con una clave de 2048 bits, imposible de factorizar. Para que fuera más
+rápido elegimos un exponente público pequeñito.</em></p>
+</blockquote>
+
+<p>El script que generó la salida:</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1"># rsa.py
+</span><span class="kn">from</span> <span class="n">Crypto.Util.number</span> <span class="kn">import</span> <span class="n">getPrime</span><span class="p">,</span> <span class="n">bytes_to_long</span>
+
+<span class="n">e</span> <span class="o">=</span> <span class="mi">3</span>                               <span class="c1"># &lt;- el error
+</span><span class="n">p</span><span class="p">,</span> <span class="n">q</span> <span class="o">=</span> <span class="nf">getPrime</span><span class="p">(</span><span class="mi">1024</span><span class="p">),</span> <span class="nf">getPrime</span><span class="p">(</span><span class="mi">1024</span><span class="p">)</span>
+<span class="n">n</span> <span class="o">=</span> <span class="n">p</span> <span class="o">*</span> <span class="n">q</span>                           <span class="c1"># módulo de 2048 bits
+</span>
+<span class="n">m</span> <span class="o">=</span> <span class="nf">bytes_to_long</span><span class="p">(</span><span class="nf">open</span><span class="p">(</span><span class="sh">"</span><span class="s">flag.txt</span><span class="sh">"</span><span class="p">,</span> <span class="sh">"</span><span class="s">rb</span><span class="sh">"</span><span class="p">).</span><span class="nf">read</span><span class="p">().</span><span class="nf">strip</span><span class="p">())</span>
+<span class="n">c</span> <span class="o">=</span> <span class="nf">pow</span><span class="p">(</span><span class="n">m</span><span class="p">,</span> <span class="n">e</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span>                    <span class="c1"># c = m^3 mod n
+</span><span class="nf">print</span><span class="p">(</span><span class="sa">f</span><span class="sh">"</span><span class="s">n = </span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="sh">"</span><span class="p">)</span>
+<span class="nf">print</span><span class="p">(</span><span class="sa">f</span><span class="sh">"</span><span class="s">e = </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="sh">"</span><span class="p">)</span>
+<span class="nf">print</span><span class="p">(</span><span class="sa">f</span><span class="sh">"</span><span class="s">c = </span><span class="si">{</span><span class="n">c</span><span class="si">}</span><span class="sh">"</span><span class="p">)</span>
+</code></pre></div></div>
+
+<h3 id="s-por-qué-e3-rompe-esto">Por qué e=3 rompe esto</h3>
+
+<p>RSA cifra con <code>c = m^e mod n</code>. Si <code>e = 3</code> y el mensaje <code>m</code> es <strong>corto</strong> (la flag es pequeña
+comparada con un módulo de 2048 bits), entonces <code>m^3 &lt; n</code> y el <code>mod n</code> <strong>no hace nada</strong>: <code>c</code>
+es literalmente <code>m^3</code> sin reducir. Recuperar <code>m</code> es sacar la <strong>raíz cúbica entera</strong> de <code>c</code>;
+no hay que factorizar <code>n</code> ni conocer la clave privada.</p>
+
+<h3 id="s-raíz-cúbica-entera-por-búsqueda-binaria">Raíz cúbica entera por búsqueda binaria</h3>
+
+<p><code>c</code> tiene cientos de dígitos, así que <code>c ** (1/3)</code> en coma flotante pierde precisión. La
+forma exacta es una búsqueda binaria sobre los enteros:</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="sh">"""</span><span class="s">Como m^3 &lt; n, c = m^3 exacto: basta la raíz cúbica entera.</span><span class="sh">"""</span>
+<span class="kn">import</span> <span class="n">re</span>
+
+<span class="n">texto</span> <span class="o">=</span> <span class="nf">open</span><span class="p">(</span><span class="sh">"</span><span class="s">salida.txt</span><span class="sh">"</span><span class="p">).</span><span class="nf">read</span><span class="p">()</span>
+<span class="n">c</span> <span class="o">=</span> <span class="nf">int</span><span class="p">(</span><span class="n">re</span><span class="p">.</span><span class="nf">search</span><span class="p">(</span><span class="sa">r</span><span class="sh">"</span><span class="s">c = (\d+)</span><span class="sh">"</span><span class="p">,</span> <span class="n">texto</span><span class="p">).</span><span class="nf">group</span><span class="p">(</span><span class="mi">1</span><span class="p">))</span>
+
+<span class="c1"># Buscar el mayor m tal que m^3 &lt;= c (búsqueda binaria entera).
+</span><span class="n">lo</span><span class="p">,</span> <span class="n">hi</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span> <span class="o">&lt;&lt;</span> <span class="p">(</span><span class="n">c</span><span class="p">.</span><span class="nf">bit_length</span><span class="p">()</span> <span class="o">//</span> <span class="mi">3</span> <span class="o">+</span> <span class="mi">2</span><span class="p">)</span>
+<span class="k">while</span> <span class="n">lo</span> <span class="o">&lt;</span> <span class="n">hi</span><span class="p">:</span>
+    <span class="n">mid</span> <span class="o">=</span> <span class="p">(</span><span class="n">lo</span> <span class="o">+</span> <span class="n">hi</span><span class="p">)</span> <span class="o">//</span> <span class="mi">2</span>
+    <span class="k">if</span> <span class="n">mid</span> <span class="o">**</span> <span class="mi">3</span> <span class="o">&lt;</span> <span class="n">c</span><span class="p">:</span>
+        <span class="n">lo</span> <span class="o">=</span> <span class="n">mid</span> <span class="o">+</span> <span class="mi">1</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">hi</span> <span class="o">=</span> <span class="n">mid</span>
+<span class="n">m</span> <span class="o">=</span> <span class="n">lo</span>
+
+<span class="k">assert</span> <span class="n">m</span> <span class="o">**</span> <span class="mi">3</span> <span class="o">==</span> <span class="n">c</span><span class="p">,</span> <span class="sh">"</span><span class="s">la raíz no es exacta: m^3 no era menor que n</span><span class="sh">"</span>
+
+<span class="c1"># Convertir el entero de vuelta a bytes.
+</span><span class="n">flag</span> <span class="o">=</span> <span class="n">m</span><span class="p">.</span><span class="nf">to_bytes</span><span class="p">((</span><span class="n">m</span><span class="p">.</span><span class="nf">bit_length</span><span class="p">()</span> <span class="o">+</span> <span class="mi">7</span><span class="p">)</span> <span class="o">//</span> <span class="mi">8</span><span class="p">,</span> <span class="sh">"</span><span class="s">big</span><span class="sh">"</span><span class="p">)</span>
+<span class="nf">print</span><span class="p">(</span><span class="n">flag</span><span class="p">.</span><span class="nf">decode</span><span class="p">())</span>
+</code></pre></div></div>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>python solve.py
+<span class="c"># BitBastion{3_3s_un_3xp0n3nt3_p3l1gr0s0}</span>
+</code></pre></div></div>
+
+<h3 id="s-flag-4">Flag</h3>
+
+<pre><code class="language-text">BitBastion{3_3s_un_3xp0n3nt3_p3l1gr0s0}
+</code></pre>
+
+<blockquote class="prompt-warning">
+  <p><strong>Mitigación:</strong> usar <code>e = 65537</code> (grande) <strong>y</strong> padding (OAEP). El padding aleatoriza el
+mensaje para que <code>m</code> siempre sea grande y <code>m^e</code> siempre desborde el módulo. “RSA a mano”
+sin padding es una mina.</p>
+</blockquote>
+
+<hr />
+
+<h2 id="s-06--tres-candados-tres-algoritmos-100-pts">06 — Tres candados, tres algoritmos (100 pts)</h2>
+
+<blockquote>
+  <p><em>Tres hashes de una base filtrada, sin decir qué algoritmo es cada uno. Más una lista de
+contraseñas candidatas.</em></p>
+</blockquote>
+
+<p>La <strong>longitud del hash en hexadecimal</strong> identifica el algoritmo:</p>
+
+<div class="tabla"><table>
+  <thead>
+    <tr>
+      <th style="text-align: left">Longitud (hex)</th>
+      <th style="text-align: left">Bits</th>
+      <th style="text-align: left">Algoritmo</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: left">32</td>
+      <td style="text-align: left">128</td>
+      <td style="text-align: left">MD5</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">40</td>
+      <td style="text-align: left">160</td>
+      <td style="text-align: left">SHA-1</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">64</td>
+      <td style="text-align: left">256</td>
+      <td style="text-align: left">SHA-256</td>
+    </tr>
+  </tbody>
+</table></div>
+
+<p>Como no hay <strong>sal</strong>, un hash de una contraseña del diccionario se rompe comparando: hasheo
+cada candidato con el algoritmo correcto y busco la coincidencia.</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kn">import</span> <span class="n">hashlib</span>
+
+<span class="n">hashes</span> <span class="o">=</span> <span class="nf">open</span><span class="p">(</span><span class="sh">"</span><span class="s">hashes.txt</span><span class="sh">"</span><span class="p">).</span><span class="nf">read</span><span class="p">().</span><span class="nf">split</span><span class="p">()</span>
+<span class="n">candidatos</span> <span class="o">=</span> <span class="nf">open</span><span class="p">(</span><span class="sh">"</span><span class="s">diccionario.txt</span><span class="sh">"</span><span class="p">).</span><span class="nf">read</span><span class="p">().</span><span class="nf">split</span><span class="p">()</span>
+
+<span class="c1"># La longitud del hash hex elige la función.
+</span><span class="n">algoritmo_por_longitud</span> <span class="o">=</span> <span class="p">{</span><span class="mi">32</span><span class="p">:</span> <span class="n">hashlib</span><span class="p">.</span><span class="n">md5</span><span class="p">,</span> <span class="mi">40</span><span class="p">:</span> <span class="n">hashlib</span><span class="p">.</span><span class="n">sha1</span><span class="p">,</span> <span class="mi">64</span><span class="p">:</span> <span class="n">hashlib</span><span class="p">.</span><span class="n">sha256</span><span class="p">}</span>
+
+<span class="n">claves</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">h</span> <span class="ow">in</span> <span class="n">hashes</span><span class="p">:</span>
+    <span class="n">algo</span> <span class="o">=</span> <span class="n">algoritmo_por_longitud</span><span class="p">[</span><span class="nf">len</span><span class="p">(</span><span class="n">h</span><span class="p">)]</span>
+    <span class="c1"># Primer candidato cuyo hash coincide.
+</span>    <span class="n">clave</span> <span class="o">=</span> <span class="bp">None</span>
+    <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">candidatos</span><span class="p">:</span>
+        <span class="k">if</span> <span class="nf">algo</span><span class="p">(</span><span class="n">c</span><span class="p">.</span><span class="nf">encode</span><span class="p">()).</span><span class="nf">hexdigest</span><span class="p">()</span> <span class="o">==</span> <span class="n">h</span><span class="p">:</span>
+            <span class="n">clave</span> <span class="o">=</span> <span class="n">c</span>
+            <span class="k">break</span>
+    <span class="n">claves</span><span class="p">.</span><span class="nf">append</span><span class="p">(</span><span class="n">clave</span><span class="p">)</span>
+
+<span class="nf">print</span><span class="p">(</span><span class="sh">"</span><span class="s">BitBastion{</span><span class="sh">"</span> <span class="o">+</span> <span class="sh">"</span><span class="s">_</span><span class="sh">"</span><span class="p">.</span><span class="nf">join</span><span class="p">(</span><span class="n">claves</span><span class="p">)</span> <span class="o">+</span> <span class="sh">"</span><span class="s">}</span><span class="sh">"</span><span class="p">)</span>
+</code></pre></div></div>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c"># Equivalente con hashcat, indicando el algoritmo con -m y usando el diccionario:</span>
+hashcat <span class="nt">-m</span> 0    md5.txt    diccionario.txt   <span class="c"># MD5</span>
+hashcat <span class="nt">-m</span> 100  sha1.txt   diccionario.txt   <span class="c"># SHA-1</span>
+hashcat <span class="nt">-m</span> 1400 sha256.txt diccionario.txt   <span class="c"># SHA-256</span>
+</code></pre></div></div>
+
+<h3 id="s-flag-5">Flag</h3>
+
+<pre><code class="language-text">BitBastion{estrella7_chocolate99_verano2026}
+</code></pre>
+
+<blockquote class="prompt-warning">
+  <p><strong>Mitigación:</strong> nunca guardes contraseñas con MD5/SHA “a secas”. Usa un KDF lento y con sal:
+<strong>bcrypt</strong>, <strong>scrypt</strong> o <strong>Argon2</strong>. La sal impide las tablas precomputadas; el coste alto
+hace inviable probar millones por segundo.</p>
+</blockquote>
+
+<hr />
+
+<h2 id="s-07--primos-clonados-300-pts">07 — Primos clonados (300 pts)</h2>
+
+<blockquote>
+  <p><em>Dos servidores generan sus llaves RSA al primer arranque, clonados de la misma imagen de
+VM. Te filtramos el texto cifrado y las dos llaves públicas.</em></p>
+</blockquote>
+
+<p>El script delata la causa raíz:</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1"># rsa.py
+</span><span class="kn">from</span> <span class="n">Crypto.PublicKey</span> <span class="kn">import</span> <span class="n">RSA</span>
+<span class="c1"># Ambos servidores arrancan de la misma imagen de VM y generan sus llaves al primer
+# arranque, cuando el pool de entropía casi no tiene datos.
+</span><span class="n">clave</span> <span class="o">=</span> <span class="n">RSA</span><span class="p">.</span><span class="nf">generate</span><span class="p">(</span><span class="mi">2048</span><span class="p">,</span> <span class="n">e</span><span class="o">=</span><span class="mi">65537</span><span class="p">)</span>
+<span class="nf">print</span><span class="p">(</span><span class="sa">f</span><span class="sh">"</span><span class="s">n = </span><span class="si">{</span><span class="n">clave</span><span class="p">.</span><span class="n">n</span><span class="si">}</span><span class="sh">"</span><span class="p">)</span>
+<span class="nf">print</span><span class="p">(</span><span class="sa">f</span><span class="sh">"</span><span class="s">e = </span><span class="si">{</span><span class="n">clave</span><span class="p">.</span><span class="n">e</span><span class="si">}</span><span class="sh">"</span><span class="p">)</span>
+</code></pre></div></div>
+
+<h3 id="s-el-ataque-del-máximo-común-divisor">El ataque del máximo común divisor</h3>
+
+<p>Factorizar un módulo RSA de 2048 bits es inviable. Pero si dos servidores arrancan con el
+<strong>mismo estado de entropía</strong>, su generador de números aleatorios produce la <strong>misma secuencia</strong>
+de primos candidatos, y es probable que <strong>compartan un primo</strong>:</p>
+
+<p class="formula">n<sub>1</sub> = p · q<sub>1</sub> &emsp; n<sub>2</sub> = p · q<sub>2</sub></p>
+<p>Ese <code>p</code> común es el <strong>único</strong> factor que comparten, así que <code>gcd(n1, n2) = p</code>. Y el algoritmo
+de Euclides calcula un gcd de números enormes en milisegundos. Con <code>p</code> ya tenemos todo:</p>
+
+<ol>
+  <li><code>p = gcd(n1, n2)</code></li>
+  <li><code>q1 = n1 / p</code></li>
+  <li><code>phi = (p-1)(q1-1)</code> (función de Euler de <code>n1</code>)</li>
+  <li><code>d = e⁻¹ mod phi</code> (clave privada)</li>
+  <li><code>m = c^d mod n1</code> (descifrar)</li>
+</ol>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="sh">"""</span><span class="s">Ataque de primo compartido: gcd(n1, n2) revela un factor común.</span><span class="sh">"""</span>
+<span class="kn">import</span> <span class="n">math</span>
+<span class="kn">import</span> <span class="n">re</span>
+
+<span class="n">texto</span> <span class="o">=</span> <span class="nf">open</span><span class="p">(</span><span class="sh">"</span><span class="s">salida.txt</span><span class="sh">"</span><span class="p">).</span><span class="nf">read</span><span class="p">()</span>
+<span class="n">n1</span><span class="p">,</span> <span class="n">e</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="n">n2</span> <span class="o">=</span> <span class="p">(</span><span class="nf">int</span><span class="p">(</span><span class="n">re</span><span class="p">.</span><span class="nf">search</span><span class="p">(</span><span class="sa">rf</span><span class="sh">"</span><span class="si">{</span><span class="n">k</span><span class="si">}</span><span class="s"> = (\d+)</span><span class="sh">"</span><span class="p">,</span> <span class="n">texto</span><span class="p">).</span><span class="nf">group</span><span class="p">(</span><span class="mi">1</span><span class="p">))</span>
+                <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="p">(</span><span class="sh">"</span><span class="s">n1</span><span class="sh">"</span><span class="p">,</span> <span class="sh">"</span><span class="s">e</span><span class="sh">"</span><span class="p">,</span> <span class="sh">"</span><span class="s">c</span><span class="sh">"</span><span class="p">,</span> <span class="sh">"</span><span class="s">n2</span><span class="sh">"</span><span class="p">))</span>
+
+<span class="c1"># 1) El primo compartido es el máximo común divisor de los dos módulos.
+</span><span class="n">p</span> <span class="o">=</span> <span class="n">math</span><span class="p">.</span><span class="nf">gcd</span><span class="p">(</span><span class="n">n1</span><span class="p">,</span> <span class="n">n2</span><span class="p">)</span>
+<span class="k">assert</span> <span class="n">p</span> <span class="o">!=</span> <span class="mi">1</span><span class="p">,</span> <span class="sh">"</span><span class="s">no comparten factor; el ataque no aplica</span><span class="sh">"</span>
+
+<span class="c1"># 2) El otro primo de la primera clave.
+</span><span class="n">q1</span> <span class="o">=</span> <span class="n">n1</span> <span class="o">//</span> <span class="n">p</span>
+
+<span class="c1"># 3) Función de Euler de n1 y clave privada d = inverso de e módulo phi.
+</span><span class="n">phi</span> <span class="o">=</span> <span class="p">(</span><span class="n">p</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">q1</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
+<span class="n">d</span> <span class="o">=</span> <span class="nf">pow</span><span class="p">(</span><span class="n">e</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">phi</span><span class="p">)</span>          <span class="c1"># inverso modular (Python 3.8+)
+</span>
+<span class="c1"># 4) Descifrar: m = c^d mod n1.
+</span><span class="n">m</span> <span class="o">=</span> <span class="nf">pow</span><span class="p">(</span><span class="n">c</span><span class="p">,</span> <span class="n">d</span><span class="p">,</span> <span class="n">n1</span><span class="p">)</span>
+
+<span class="n">flag</span> <span class="o">=</span> <span class="n">m</span><span class="p">.</span><span class="nf">to_bytes</span><span class="p">((</span><span class="n">m</span><span class="p">.</span><span class="nf">bit_length</span><span class="p">()</span> <span class="o">+</span> <span class="mi">7</span><span class="p">)</span> <span class="o">//</span> <span class="mi">8</span><span class="p">,</span> <span class="sh">"</span><span class="s">big</span><span class="sh">"</span><span class="p">)</span>
+<span class="nf">print</span><span class="p">(</span><span class="n">flag</span><span class="p">.</span><span class="nf">decode</span><span class="p">())</span>
+</code></pre></div></div>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>python solve.py
+<span class="c"># BitBastion{pr1m0_c0mp4rt1d0_gcd_r0mp3_rs4}</span>
+</code></pre></div></div>
+
+<h3 id="s-flag-6">Flag</h3>
+
+<pre><code class="language-text">BitBastion{pr1m0_c0mp4rt1d0_gcd_r0mp3_rs4}
+</code></pre>
+
+<blockquote class="prompt-warning">
+  <p>Esto <strong>ha pasado de verdad</strong>: en 2012, el estudio <em>“Mining your Ps and Qs”</em> calculó gcd por
+pares sobre millones de claves TLS/SSH públicas y factorizó decenas de miles por compartir
+primos, casi todas de dispositivos que generaban llaves al arrancar sin entropía. La
+mitigación es sembrar bien el RNG (<code>/dev/urandom</code> con suficiente entropía) antes de generar
+claves, nunca en el primer arranque de una imagen clonada.</p>
+</blockquote>
+
+<hr />
+
+<h2 id="s-08--transformación-afín-50-pts">08 — Transformación afín (50 pts)</h2>
+
+<blockquote>
+  <p><em>El escriba del club cifró este pergamino. No es un simple desplazamiento como el de
+César: cada letra se multiplica y luego se suma, siempre con los mismos dos números.</em></p>
+</blockquote>
+
+<p>El <strong>cifrado afín</strong> manda cada letra <code>x</code> (A=0, …, Z=25) a <code>E(x) = (a·x + b) mod 26</code>. Es
+una generalización de César (César es el caso <code>a=1</code>). Para descifrar hace falta el inverso
+modular de <code>a</code>, que <strong>solo existe si <code>gcd(a, 26) = 1</code></strong> — eso deja apenas <strong>12</strong> valores de
+<code>a</code> válidos y 26 de <code>b</code>: 312 combinaciones. Un espacio de claves así se recorre entero antes
+de terminar de leer el enunciado.</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kn">from</span> <span class="n">math</span> <span class="kn">import</span> <span class="n">gcd</span>
+
+<span class="n">texto</span> <span class="o">=</span> <span class="nf">open</span><span class="p">(</span><span class="sh">"</span><span class="s">mensaje.txt</span><span class="sh">"</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="sh">"</span><span class="s">utf-8</span><span class="sh">"</span><span class="p">).</span><span class="nf">read</span><span class="p">()</span>
+
+<span class="k">def</span> <span class="nf">descifrar</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">):</span>
+    <span class="n">a_inv</span> <span class="o">=</span> <span class="nf">pow</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">26</span><span class="p">)</span>              <span class="c1"># inverso modular de a (Python 3.8+)
+</span>    <span class="n">fuera</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">ch</span> <span class="ow">in</span> <span class="n">texto</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">ch</span><span class="p">.</span><span class="nf">isascii</span><span class="p">()</span> <span class="ow">and</span> <span class="n">ch</span><span class="p">.</span><span class="nf">isalpha</span><span class="p">():</span>
+            <span class="k">if</span> <span class="n">ch</span><span class="p">.</span><span class="nf">isupper</span><span class="p">():</span>
+                <span class="n">base</span> <span class="o">=</span> <span class="nf">ord</span><span class="p">(</span><span class="sh">"</span><span class="s">A</span><span class="sh">"</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">base</span> <span class="o">=</span> <span class="nf">ord</span><span class="p">(</span><span class="sh">"</span><span class="s">a</span><span class="sh">"</span><span class="p">)</span>
+            <span class="n">x</span> <span class="o">=</span> <span class="nf">ord</span><span class="p">(</span><span class="n">ch</span><span class="p">)</span> <span class="o">-</span> <span class="n">base</span>
+            <span class="n">fuera</span><span class="p">.</span><span class="nf">append</span><span class="p">(</span><span class="nf">chr</span><span class="p">((</span><span class="n">a_inv</span> <span class="o">*</span> <span class="p">(</span><span class="n">x</span> <span class="o">-</span> <span class="n">b</span><span class="p">))</span> <span class="o">%</span> <span class="mi">26</span> <span class="o">+</span> <span class="n">base</span><span class="p">))</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">fuera</span><span class="p">.</span><span class="nf">append</span><span class="p">(</span><span class="n">ch</span><span class="p">)</span>
+    <span class="k">return</span> <span class="sh">""</span><span class="p">.</span><span class="nf">join</span><span class="p">(</span><span class="n">fuera</span><span class="p">)</span>
+
+<span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="nf">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">26</span><span class="p">):</span>
+    <span class="k">if</span> <span class="nf">gcd</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="mi">26</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">1</span><span class="p">:</span>                 <span class="c1"># solo 'a' coprimos con 26 son invertibles
+</span>        <span class="k">continue</span>
+    <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="nf">range</span><span class="p">(</span><span class="mi">26</span><span class="p">):</span>
+        <span class="n">claro</span> <span class="o">=</span> <span class="nf">descifrar</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">)</span>
+        <span class="k">if</span> <span class="sh">"</span><span class="s">BitBastion{</span><span class="sh">"</span> <span class="ow">in</span> <span class="n">claro</span><span class="p">:</span>
+            <span class="nf">print</span><span class="p">(</span><span class="sa">f</span><span class="sh">"</span><span class="s">a=</span><span class="si">{</span><span class="n">a</span><span class="si">}</span><span class="s"> b=</span><span class="si">{</span><span class="n">b</span><span class="si">}</span><span class="s">:</span><span class="sh">"</span><span class="p">,</span> <span class="n">claro</span><span class="p">)</span>
+</code></pre></div></div>
+
+<h3 id="s-flag-7">Flag</h3>
+
+<pre><code class="language-text">BitBastion{cifrado_afin_multiplica_y_suma}
+</code></pre>
+
+<blockquote class="prompt-warning">
+  <p>Lección: sumar una clave variable a un César no lo salva. Cualquier cifrado monoalfabético
+con un espacio de claves de tres cifras cae por fuerza bruta instantánea; y aunque fueran
+billones, el análisis de frecuencias lo rompería igual.</p>
+</blockquote>
+
+<hr />
+
+<h2 id="s-09--exponente-pequeño-100-pts">09 — Exponente pequeño (100 pts)</h2>
+
+<blockquote>
+  <p><em>Interceptamos un mensaje cifrado con RSA. Quien lo cifró usó un exponente público muy
+pequeño y no rellenó el mensaje. La clave privada es enorme… pero quizá no la necesites.</em></p>
+</blockquote>
+
+<p>RSA cifra <code>c = m^e mod n</code>. Con <code>e = 3</code> y un mensaje <strong>corto</strong> (sin padding), <code>m^3</code> resulta
+<strong>menor que <code>n</code></strong>, así que el <code>mod n</code> nunca llega a actuar y <code>c = m^3</code> como entero puro.
+Entonces no hay que factorizar <code>n</code> ni conocer la clave privada: basta la <strong>raíz cúbica
+entera</strong> de <code>c</code>. Es el mismo defecto que <em>Tres es multitud</em> (reto 05), aquí aislado.</p>
+
+<p>La raíz cúbica de un entero de cientos de dígitos no cabe en coma flotante, así que se calcula
+con búsqueda binaria (o <code>gmpy2.iroot(c, 3)</code>):</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">datos</span> <span class="o">=</span> <span class="p">{}</span>
+<span class="k">for</span> <span class="n">linea</span> <span class="ow">in</span> <span class="nf">open</span><span class="p">(</span><span class="sh">"</span><span class="s">valores.txt</span><span class="sh">"</span><span class="p">):</span>
+    <span class="n">clave</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">valor</span> <span class="o">=</span> <span class="n">linea</span><span class="p">.</span><span class="nf">partition</span><span class="p">(</span><span class="sh">"</span><span class="s">=</span><span class="sh">"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">valor</span><span class="p">.</span><span class="nf">strip</span><span class="p">():</span>
+        <span class="n">datos</span><span class="p">[</span><span class="n">clave</span><span class="p">.</span><span class="nf">strip</span><span class="p">()]</span> <span class="o">=</span> <span class="nf">int</span><span class="p">(</span><span class="n">valor</span><span class="p">.</span><span class="nf">strip</span><span class="p">())</span>
+<span class="n">c</span> <span class="o">=</span> <span class="n">datos</span><span class="p">[</span><span class="sh">"</span><span class="s">c</span><span class="sh">"</span><span class="p">]</span>
+
+<span class="c1"># menor r con r^3 &gt;= c; como m^3 == c exacto, r == m
+</span><span class="n">lo</span><span class="p">,</span> <span class="n">hi</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span> <span class="o">&lt;&lt;</span> <span class="p">((</span><span class="n">c</span><span class="p">.</span><span class="nf">bit_length</span><span class="p">()</span> <span class="o">//</span> <span class="mi">3</span><span class="p">)</span> <span class="o">+</span> <span class="mi">2</span><span class="p">)</span>
+<span class="k">while</span> <span class="n">lo</span> <span class="o">&lt;</span> <span class="n">hi</span><span class="p">:</span>
+    <span class="n">mid</span> <span class="o">=</span> <span class="p">(</span><span class="n">lo</span> <span class="o">+</span> <span class="n">hi</span><span class="p">)</span> <span class="o">//</span> <span class="mi">2</span>
+    <span class="k">if</span> <span class="n">mid</span> <span class="o">**</span> <span class="mi">3</span> <span class="o">&lt;</span> <span class="n">c</span><span class="p">:</span>
+        <span class="n">lo</span> <span class="o">=</span> <span class="n">mid</span> <span class="o">+</span> <span class="mi">1</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">hi</span> <span class="o">=</span> <span class="n">mid</span>
+<span class="n">m</span> <span class="o">=</span> <span class="n">lo</span>
+<span class="nf">print</span><span class="p">(</span><span class="n">m</span><span class="p">.</span><span class="nf">to_bytes</span><span class="p">((</span><span class="n">m</span><span class="p">.</span><span class="nf">bit_length</span><span class="p">()</span> <span class="o">+</span> <span class="mi">7</span><span class="p">)</span> <span class="o">//</span> <span class="mi">8</span><span class="p">,</span> <span class="sh">"</span><span class="s">big</span><span class="sh">"</span><span class="p">).</span><span class="nf">decode</span><span class="p">())</span>
+</code></pre></div></div>
+
+<h3 id="s-flag-8">Flag</h3>
+
+<pre><code class="language-text">BitBastion{rsa_con_e_igual_3_raiz_cubica}
+</code></pre>
+
+<blockquote class="prompt-warning">
+  <p>Lección: RSA «de libro» (textbook) es determinista y, con <code>e</code> pequeño y mensajes cortos, ni
+siquiera cifra. El padding <strong>OAEP</strong> no es opcional: aleatoriza el mensaje hasta ocupar todo
+el módulo, de modo que <code>m</code> sea enorme y el <code>mod n</code> sí intervenga.</p>
+</blockquote>
+
+<hr />
+
+<h2 id="s-10--la-clave-se-repite-100-pts">10 — La clave se repite (100 pts)</h2>
+
+<blockquote>
+  <p><em>Este mensaje se cifró haciendo XOR con una clave corta que se repite una y otra vez. Una
+pista: sabes cómo empiezan todas nuestras banderas.</em></p>
+</blockquote>
+
+<p>XOR de clave repetida (un Vigenère sobre bytes): <code>cifrado[i] = claro[i] ⊕ clave[i mod L]</code>.
+Como XOR es su propio inverso, <strong>conocer un trozo del texto plano revela la clave en esa
+posición</strong>. Y conocemos el principio del claro: toda flag empieza por <code>BitBastion{</code>. Haciendo
+XOR de ese <em>crib</em> con el inicio del cifrado salen los primeros <code>L</code> bytes de la clave; se prueba
+cada longitud hasta que todo el descifrado sea imprimible.</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kn">import</span> <span class="n">re</span>
+
+<span class="n">texto</span> <span class="o">=</span> <span class="nf">open</span><span class="p">(</span><span class="sh">"</span><span class="s">cifrado.txt</span><span class="sh">"</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="sh">"</span><span class="s">utf-8</span><span class="sh">"</span><span class="p">).</span><span class="nf">read</span><span class="p">()</span>
+<span class="n">hexa</span> <span class="o">=</span> <span class="n">re</span><span class="p">.</span><span class="nf">search</span><span class="p">(</span><span class="sa">r</span><span class="sh">"</span><span class="s">[0-9a-f]{16,}</span><span class="sh">"</span><span class="p">,</span> <span class="n">texto</span><span class="p">).</span><span class="nf">group</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>   <span class="c1"># el archivo trae una línea de texto antes del hex
+</span><span class="n">cifrado</span> <span class="o">=</span> <span class="nb">bytes</span><span class="p">.</span><span class="nf">fromhex</span><span class="p">(</span><span class="n">hexa</span><span class="p">)</span>
+<span class="n">crib</span> <span class="o">=</span> <span class="sa">b</span><span class="sh">"</span><span class="s">BitBastion{</span><span class="sh">"</span>
+
+<span class="k">for</span> <span class="n">L</span> <span class="ow">in</span> <span class="nf">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nf">len</span><span class="p">(</span><span class="n">crib</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span><span class="p">):</span>                 <span class="c1"># longitud de clave candidata
+</span>    <span class="n">clave</span> <span class="o">=</span> <span class="nf">bytearray</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nf">range</span><span class="p">(</span><span class="n">L</span><span class="p">):</span>
+        <span class="n">clave</span><span class="p">.</span><span class="nf">append</span><span class="p">(</span><span class="n">cifrado</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">^</span> <span class="n">crib</span><span class="p">[</span><span class="n">i</span><span class="p">])</span>
+
+    <span class="n">claro</span> <span class="o">=</span> <span class="nf">bytearray</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nf">range</span><span class="p">(</span><span class="nf">len</span><span class="p">(</span><span class="n">cifrado</span><span class="p">)):</span>
+        <span class="n">claro</span><span class="p">.</span><span class="nf">append</span><span class="p">(</span><span class="n">cifrado</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">^</span> <span class="n">clave</span><span class="p">[</span><span class="n">i</span> <span class="o">%</span> <span class="n">L</span><span class="p">])</span>
+
+    <span class="n">imprimible</span> <span class="o">=</span> <span class="bp">True</span>
+    <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">claro</span><span class="p">:</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="mi">32</span> <span class="o">&lt;=</span> <span class="n">b</span> <span class="o">&lt;</span> <span class="mi">127</span> <span class="ow">or</span> <span class="n">b</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">9</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">13</span><span class="p">)):</span>
+            <span class="n">imprimible</span> <span class="o">=</span> <span class="bp">False</span>
+            <span class="k">break</span>
+
+    <span class="k">if</span> <span class="n">claro</span><span class="p">.</span><span class="nf">startswith</span><span class="p">(</span><span class="n">crib</span><span class="p">)</span> <span class="ow">and</span> <span class="n">imprimible</span><span class="p">:</span>
+        <span class="nf">print</span><span class="p">(</span><span class="sa">f</span><span class="sh">"</span><span class="s">clave de </span><span class="si">{</span><span class="n">L</span><span class="si">}</span><span class="s"> bytes: </span><span class="si">{</span><span class="n">clave</span><span class="si">!r}</span><span class="sh">"</span><span class="p">)</span>
+        <span class="nf">print</span><span class="p">(</span><span class="n">claro</span><span class="p">.</span><span class="nf">decode</span><span class="p">())</span>
+        <span class="k">break</span>
+</code></pre></div></div>
+
+<h3 id="s-flag-9">Flag</h3>
+
+<pre><code class="language-text">BitBastion{xor_de_clave_repetida_estilo_vigenere}
+</code></pre>
+
+<blockquote class="prompt-warning">
+  <p>Lección: reutilizar la clave es el pecado capital de XOR. Con texto plano conocido (o incluso
+sin él, por análisis de frecuencias en cada posición <code>i mod L</code>) la clave corta se recupera
+sola. Un <em>one-time pad</em> solo es seguro si la clave es tan larga como el mensaje y se usa una
+única vez.</p>
+</blockquote>
+
+<hr />
+
+<h2 id="s-cierre-de-la-categoría">Cierre de la categoría</h2>
+
+<p>Crypto es un catálogo de formas de equivocarse:</p>
+
+<ul>
+  <li><strong>Ave, César</strong> / <strong>Le Chiffre</strong> — cifrados clásicos con espacios de clave diminutos o
+claves adivinables.</li>
+  <li><strong>Cebolla</strong> — confundir encoding con cifrado.</li>
+  <li><strong>Exclusivo</strong> — XOR con clave repetida + texto plano conocido.</li>
+  <li><strong>Tres es multitud</strong> — RSA con <code>e=3</code> sin padding: el <code>mod n</code> nunca actúa.</li>
+  <li><strong>Tres candados</strong> — hashes sin sal contra un diccionario.</li>
+  <li><strong>Primos clonados</strong> — RSA roto no por fuerza bruta sino por mala entropía (<code>gcd</code>).</li>
+  <li><strong>Transformación afín</strong> — generaliza a César; 312 claves, fuerza bruta inmediata.</li>
+  <li><strong>Exponente pequeño</strong> — otra vez <code>e=3</code> sin padding: raíz cúbica entera.</li>
+  <li><strong>La clave se repite</strong> — XOR de clave repetida roto con un <em>crib</em> (<code>BitBastion{</code>).</li>
+</ul>
+
+<p>El hilo conductor: la matemática de RSA es sólida; lo que falla es <em>cómo se implementa</em> —
+exponente, padding, entropía. Casi todo el crypto roto del mundo real es un error de
+implementación, no de las matemáticas.</p>
+
+<p>Más writeups de este CTF: <a href="#/blog">la categoría BitBastion</a>.</p>
+</div></div></main></div>
+<footer>
+  <p class="frase"><span>hack</span>, <span>learn</span>, <span>write it down</span>, <span>repeat</span></p>
+  <p class="pie"><a href="#/blog" data-i="nav.blog">Writeups</a><a href="#/proyectos" data-i="nav.proyectos">Proyectos</a><a href="#/about" data-i="nav.about">About</a><button type="button" data-abre="juego" data-i="j.titulo">Caza de bugs</button><button type="button" data-abre="atajos" data-i="atajos">Atajos</button><a href="https://github.com/b4rp">GitHub</a><a href="feed.xml">RSS</a></p>
+  <p>© b4rp</p>
+</footer>
+<button id="subir" type="button" data-ia="subir" aria-label="Subir" hidden><i data-icono="subir"></i></button>
+<canvas id="transicion" aria-hidden="true"></canvas>
+<canvas id="capa" aria-hidden="true" hidden></canvas>
+
+<script src="datos.js?v=90"></script>
+<script src="contenido/crypto.js"></script>
+<script src="iconos.js?v=90"></script>
+<script src="idioma.js?v=90"></script>
+<script src="letras.js?v=90"></script>
+<script src="arana.js?v=90"></script>
+<script src="tema.js?v=90"></script>
+<script src="zeus-dibujo.js?v=90"></script>
+<script src="trazos.js?v=90"></script>
+<script src="formas.js?v=90"></script>
+<script src="figuras.js?v=90"></script>
+<script src="hilo.js?v=90"></script>
+<script src="paginas.js?v=90"></script>
+<script src="extras.js?v=90"></script>
+<script src="lectura.js?v=90"></script>
+<script src="taller.js?v=90"></script>
+<script src="juego.js?v=90"></script>
+<script src="app.js?v=90"></script>
+<script src="mano.js?v=90"></script>
+<script src="mascota.js?v=90"></script>
+<script src="fondo.js?v=90"></script>
+
+</body>
 </html>

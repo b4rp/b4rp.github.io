@@ -10,6 +10,7 @@ Mi web de seguridad ofensiva: writeups de CTF y de Hack The Box, en español y e
 
 | Writeup | De qué trata |
 | --- | --- |
+| [Zero](https://b4rp.github.io/posts/zero/) | Hack The Box, Linux, dificultad Insane |
 | [BitBastion · Web](https://b4rp.github.io/posts/bitbastion-web/) | 24 retos: SQLi, JWT, SSRF, SSTI y la cadena completa de La Fortaleza |
 | [BitBastion · OSINT](https://b4rp.github.io/posts/bitbastion-osint/) | 4 retos: perfiles, geolocalización y coartadas |
 | [BitBastion · Reversing](https://b4rp.github.io/posts/bitbastion-reversing/) | 7 retos: Ghidra, bytecode de Python, una máquina virtual y un keygen |
@@ -28,6 +29,8 @@ HTML, CSS y JavaScript, sin frameworks ni dependencias.
 
 - Las figuras son letras: las de Spider-Man se desarman y forman otra en cada escena del inicio (`web/formas.js` y `web/figuras.js`).
 - La lista de writeups se filtra por plataforma y se busca por nombre, técnica o reto (`web/paginas.js`).
+- Un buscador de todo el sitio (`Ctrl K`), retos para resolver ahí mismo y un minijuego (`web/extras.js`, `web/taller.js` y `web/juego.js`).
+- En los writeups, los comandos se copian con tus IP, el índice acompaña la lectura y las capturas se amplían (`web/lectura.js`).
 - Las telarañas y las arañas del fondo se dibujan en un canvas (`web/fondo.js` y `web/arana.js`).
 - Zeus, mi perro, corre por el borde, busca su zanahoria y duerme en su camita (`web/mascota.js`).
 - Modo noche y día, español e inglés, y pensada también para el celular.

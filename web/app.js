@@ -224,11 +224,11 @@ const cargar = id => B4.cuerpo[id] ? Promise.resolve() : cargando[id] ||= new Pr
 const cuerpo = id => `<div class="cuerpo">${B4.cuerpo[clave(id)] || `<p class="sub">${t('cargando')}</p>`}</div>`;
 const soloEs = id => LANG === 'en' && !enIngles(id) ? `<p class="aviso">${t('solo es')}</p>` : '';
 const articulo = p => `<main class="pagina lectura"><nav id="indice" aria-label="${t('indice')}"></nav><div class="texto">${migas(`<a href="#/blog">${t('nav.blog')}</a>`, `<a href="#/blog/${p.s}">${seccion(p.s).n}</a>`, corto(p).toLowerCase())}
-  <h1>${titulo(p)}</h1><p class="sub">${p.f} · ${seccion(p.s).n}</p><p class="temas">${[...new Set(p.tags.map(etiqueta))].map(g => '#' + g).join(' ')}</p>
+  <h1>${titulo(p)}</h1><p class="sub">${p.f} · ${seccion(p.s).n}<span class="minutos"></span></p><p class="temas">${p.tags.filter((g, i) => p.tags.findIndex(o => etiqueta(o) === etiqueta(g)) === i).map(g => `<a href="#/blog" data-tag="${etiqueta(g)}">#${etiqueta(g)}</a>`).join(' ')}</p>
   <div class="acciones"><button type="button" id="compartir"><i data-icono="enlace"></i><span>${t('copiar enlace')}</span></button></div>
-  <img class="banner ${ancha(p) ? 'ctf' : 'maquina'}" src="${enIngles(p.id)?.img || p.img}" alt="">
+  ${ancha(p) ? `<img class="banner ctf" src="${imagen(p)}" alt="">` : LECTURA.ficha(p)}
   <p class="entrada">${desc(p)}</p>${soloEs(p.id)}
-  ${cuerpo(p.id)}</div></main>`;
+  ${cuerpo(p.id)}${EXTRAS.sigue(p)}</div></main>`;
 
 async function copiar(boton, texto) {
   const s = boton.querySelector('span'), antes = s.dataset.antes ||= s.textContent;
@@ -236,7 +236,7 @@ async function copiar(boton, texto) {
   clearTimeout(boton.vuelta); boton.vuelta = setTimeout(() => s.textContent = antes, 1500);
 }
 let titulos = [];
-const anchoIndice = matchMedia('(min-width:1100px)');
+const anchoIndice = matchMedia('(min-width:1240px)');
 anchoIndice.addEventListener('change', () => { const d = $('#indice details'); if (d) d.open = anchoIndice.matches; });
 /* bloques de código, enlaces internos y etiquetas de lenguaje del contenido importado */
 function vestir() {
@@ -249,7 +249,7 @@ function vestir() {
   vista.querySelectorAll('.copiar').forEach(b => b.onclick = () => copiar(b, b.closest('.codigo').querySelector('code').textContent));
   pintarIconos(vista.querySelector('.cuerpo'));
 }
-function montarPost() {
+function montarPost(p) {
   vestir();
   titulos = [...vista.querySelectorAll('.cuerpo > h2')].filter(h => !/^(Índice|Contents)$/.test(h.textContent));
   /* ancho: columna a la derecha, siempre abierta; angosto: barra plegable bajo la cabecera */
@@ -265,11 +265,18 @@ function montarPost() {
       if (mio === viaje && h.isConnected && Math.abs(scrollY - meta) < 3 && Math.abs(alto() - meta) > 2) ir(h);
     }, {once: true});
   };
-  titulos.forEach(h => {
+  titulos.forEach((h, i) => {
     const b = document.createElement('button'); b.type = 'button'; b.title = h.textContent.replace(/ \(\d+ pts\)$/, ''); b.textContent = LANG === 'en' ? b.title.replace(/^(\d+ — .+?) \([^()]*\)$/, '$1') : b.title;   /* en inglés, «Galletas (Cookies)» se lista como «Galletas» */ b.onclick = () => { if (!anchoIndice.matches) caja.open = false; ir(h); }; lista.appendChild(b);
-    const a = document.createElement('button'); a.type = 'button'; a.className = 'ancla'; a.textContent = '#'; a.setAttribute('aria-label', t('ir') + ' ' + h.textContent); a.onclick = () => ir(h); h.appendChild(a);
+    const a = document.createElement('button'); a.type = 'button'; a.className = 'ancla'; a.textContent = '#'; a.setAttribute('aria-label', t('copiar enlace') + ': ' + h.textContent); a.title = t('copiar enlace'); h.appendChild(a);
+    /* va a la sección, deja su dirección en la barra y la copia */
+    a.onclick = async () => {
+      ir(h); history.replaceState(null, '', EXTRAS.aSeccion(p.id, i + 1));
+      try { await navigator.clipboard.writeText(EXTRAS.enlaceDe(p, i + 1)); a.textContent = '✓ ' + t('copiado'); } catch { a.textContent = t('falla'); }
+      clearTimeout(a.vuelta); a.vuelta = setTimeout(() => a.textContent = '#', 1500);
+    };
   });
-  $('#compartir').onclick = e => { const u = new URL(location); u.searchParams.set('lang', LANG); copiar(e.currentTarget, u.href); };
+  $('#compartir').onclick = e => copiar(e.currentTarget, EXTRAS.enlaceDe(p));
+  EXTRAS.post(p);
 }
 
 /* ---------- transición entre páginas: fundido suave ---------- */
@@ -292,14 +299,20 @@ const pide = () => {
 };
 let leido = {};   /* al volver de un writeup, la lista se abre en su portada (id), con el filtro que tenía */
 const aLaVista = cuales => { const e = leido.id && [...vista.querySelectorAll(cuales)].find(o => o.dataset.id === leido.id && !o.hidden); if (e && e.getBoundingClientRect().bottom > innerHeight) e.scrollIntoView({block: 'center', behavior: 'instant'}); };
+/* una dirección que no existe muestra el 404, no el inicio */
+const existe = (ruta, id) => !/^#\/./.test(location.hash) || (ruta === 'post' ? B4.posts.some(o => o.id === id) : ruta === 'blog' ? !id || B4.plataformas.some(s => s.id === id) : ruta === 'proyectos' ? !id || /^(retos|taller)$/.test(id) : ruta === 'about' && !id);
 /* sigue: al cambiar de idioma, el inicio se queda en la escena en que estaba */
+let pintada = '';
+const sinSeccion = () => location.hash.split('/').slice(0, 3).join('/');
 function pintar(sigue = false) {
+  pintada = sinSeccion();
   const [ruta, id] = location.hash.replace(/^#\/?/, '').split('/');
   const p = ruta === 'post' && B4.posts.find(o => o.id === id), falta = pide();
   if (falta && !B4.cuerpo[falta]) cargar(falta).then(() => { if (pide() === falta && B4.cuerpo[falta]) pintar(); });
-  const s = ruta === 'blog' && SECCIONES.find(o => o.id === id), portada = !p && !['blog', 'proyectos', 'about'].includes(ruta);
+  const s = ruta === 'blog' && SECCIONES.find(o => o.id === id), perdida = !existe(ruta, id), portada = !perdida && !p && !['blog', 'proyectos', 'about'].includes(ruta);
   titulos = []; cv = null; soltar.splice(0).forEach(f => f());
-  if (p) vista.innerHTML = articulo(p);
+  if (perdida) vista.innerHTML = nada();
+  else if (p) vista.innerHTML = articulo(p);
   else if (s) vista.innerHTML = plataforma(s);
   else if (ruta === 'blog') vista.innerHTML = blog();
   else if (ruta === 'proyectos') vista.innerHTML = proyectos();
@@ -308,23 +321,34 @@ function pintar(sigue = false) {
   document.body.classList.toggle('en-inicio', portada); document.body.classList.remove('solo-mascara');
   pintarIconos(vista); escuditos(); aparecer();
   scrollTo({top: 0, behavior: 'instant'});
-  document.title = p ? titulo(p) + ' | b4rp' : s ? s.n + ' | b4rp' : ['blog', 'proyectos', 'about'].includes(ruta) ? t('nav.' + ruta) + ' | b4rp' : 'b4rp';
+  document.title = perdida ? '404 | b4rp' : p ? titulo(p) + ' | b4rp' : s ? s.n + ' | b4rp' : ['blog', 'proyectos', 'about'].includes(ruta) ? t('nav.' + ruta) + ' | b4rp' : 'b4rp';
   document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('activo', a.getAttribute('href') === '#/' + (p ? 'blog' : ruta)));
-  if (p) { montarPost(); leido = {...leido, s: p.s, id: p.id}; }
+  if (perdida) leido = {};
+  else if (p) { montarPost(p); leido = {...leido, s: p.s, id: p.id}; EXTRAS.llegar(); }
   else if (ruta === 'about') { ANIM.hilo($('.hitos')); caballero(); }
   else if (ruta === 'blog' && !s) { muro(); aLaVista('.destacado,.fila'); }
   else {
     /* las letras parten de la figura que se estaba viendo */
     previa = forma; if (!portada || !sigue) forma = s ? s.id : portada ? 'hacker' : 'escudo'; montarRetrato();
-    if (s) { aLaVista('.tapa'); leido = {...leido, s: s.id}; } else { leido = {}; portada ? escenas(sigue) : comparador(); }
+    if (s) { aLaVista('.tapa'); leido = {...leido, s: s.id}; } else { leido = {}; if (portada) escenas(sigue); else { comparador(); TALLER.montar(id); } }
   }
-  alDesplazar();
+  alDesplazar(); dispatchEvent(new Event('pagina'));
 }
 let turno = 0;
 async function navegar() {
   const mio = ++turno;
   cerrarMenu();
+  /* otra sección del writeup que ya está abierto: solo se baja hasta ella */
+  if (EXTRAS.numero() && sinSeccion() === pintada && titulos.length) { if (!reducido) barrido(false, 200); return EXTRAS.llegar(true); }
   if (reducido) return pintar();
+  /* desde una portada, su imagen viaja hasta el writeup en lugar del fundido */
+  const foto = EXTRAS.foto();
+  if (foto && pide() && document.startViewTransition && !raiz.classList.contains('cambiando') && getComputedStyle(tc).opacity === '0') {
+    await Promise.race([cargar(pide()), new Promise(r => setTimeout(r, 1200))]); if (mio !== turno) return;
+    foto.style.viewTransitionName = 'portada'; raiz.classList.add('abriendo');
+    const v = document.startViewTransition(() => { foto.style.viewTransitionName = ''; pintar(); const b = $('.banner'); if (b) b.style.viewTransitionName = 'portada'; });
+    v.ready.catch(() => {}); return v.finished.catch(() => {}).then(() => { const b = $('.banner'); if (b) b.style.viewTransitionName = ''; raiz.classList.remove('abriendo'); });
+  }
   await Promise.all([barrido(true, 450), pide() && Promise.race([cargar(pide()), new Promise(r => setTimeout(r, 2500))])]); if (mio !== turno) return;
   pintar(); await barrido(false, 500);
 }
@@ -339,6 +363,7 @@ function alDesplazar() {
   const max = raiz.scrollHeight - innerHeight; barra.firstChild.style.width = (max > 0 ? Math.min(1, scrollY / max) : 1) * 100 + '%';
   let actual = 0; titulos.forEach((h, i) => { if (h.getBoundingClientRect().top < innerHeight * .35) actual = i; });
   if (leyendo && max > 0 && scrollY >= max - 2) actual = titulos.length - 1;
+  EXTRAS.avance(max > 0 ? Math.min(1, scrollY / Math.max(1, max - $('.sigue').offsetHeight - $('footer').offsetHeight)) : 1, actual);
   const marca = $('#indice .lista > i');
   if (marca && leyendo) {
     const b = $('#indice .lista').children[actual + 1];

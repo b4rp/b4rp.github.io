@@ -1,15 +1,707 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" data-tema="oscuro">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><base href="/"><script>history.replaceState(null, "", '/' + location.search + '#/post/forense'); document.querySelector("base").remove()</script><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>BitBastion CTF — Forense | b4rp</title>
 <meta name="description" content="Writeup técnico de la categoría Forense del CTF BitBastion (10 retos): reparar magic bytes, censura mal hecha y metadatos en PDF, secretos en el historial de git, telnet en texto plano en un pcap, reconstruir una SQLi ciega desde los logs, XOR en un volcado de memoria, un adjunto MIME en base64, carving de un archivo borrado y filas borradas que sobreviven en SQLite.">
-<meta property="og:type" content="article"><meta property="og:site_name" content="b4rp"><meta property="og:title" content="BitBastion CTF — Forense | b4rp"><meta property="og:description" content="Writeup técnico de la categoría Forense del CTF BitBastion (10 retos): reparar magic bytes, censura mal hecha y metadatos en PDF, secretos en el historial de git, telnet en texto plano en un pcap, reconstruir una SQLi ciega desde los logs, XOR en un volcado de memoria, un adjunto MIME en base64, carving de un archivo borrado y filas borradas que sobreviven en SQLite.">
+<meta property="og:type" content="article"><meta property="og:site_name" content="b4rp"><meta property="og:title" content="BitBastion CTF — Forense"><meta property="og:description" content="Writeup técnico de la categoría Forense del CTF BitBastion (10 retos): reparar magic bytes, censura mal hecha y metadatos en PDF, secretos en el historial de git, telnet en texto plano en un pcap, reconstruir una SQLi ciega desde los logs, XOR en un volcado de memoria, un adjunto MIME en base64, carving de un archivo borrado y filas borradas que sobreviven en SQLite.">
 <meta property="og:url" content="https://b4rp.github.io/posts/bitbastion-forense/"><meta property="og:image" content="https://b4rp.github.io/contenido/img/bitbastion/forense.png"><meta name="twitter:card" content="summary_large_image">
-<link rel="icon" type="image/svg+xml" href="/icono.svg">
-<script>location.replace('/' + location.search + '#/post/forense')</script>
-<meta http-equiv="refresh" content="1;url=/#/post/forense">
-<style>body{margin:0;padding:40px;background:#0b0b0d;color:#ededee;font:16px monospace}a{color:#ff4d50}</style>
+<link rel="canonical" href="https://b4rp.github.io/posts/bitbastion-forense/">
+<link rel="alternate" hreflang="es" href="https://b4rp.github.io/posts/bitbastion-forense/"><link rel="alternate" hreflang="en" href="https://b4rp.github.io/en/posts/bitbastion-forense/"><link rel="alternate" hreflang="x-default" href="https://b4rp.github.io/posts/bitbastion-forense/">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "BitBastion CTF — Forense", "description": "Writeup técnico de la categoría Forense del CTF BitBastion (10 retos): reparar magic bytes, censura mal hecha y metadatos en PDF, secretos en el historial de git, telnet en texto plano en un pcap, reconstruir una SQLi ciega desde los logs, XOR en un volcado de memoria, un adjunto MIME en base64, carving de un archivo borrado y filas borradas que sobreviven en SQLite.", "inLanguage": "es", "datePublished": "2026-12-09T08:10:00-03:00", "image": "https://b4rp.github.io/contenido/img/bitbastion/forense.png", "url": "https://b4rp.github.io/posts/bitbastion-forense/", "keywords": ["magic-bytes", "pdf", "git", "pcap", "telnet", "blind-sqli", "logs", "memory", "mime", "carving", "sqlite", "metadatos"], "author": {"@type": "Person", "name": "b4rp", "url": "https://b4rp.github.io/"}}</script>
+<link rel="alternate" type="application/atom+xml" title="b4rp" href="feed.xml">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" type="image/svg+xml" href="icono.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Space+Grotesk:wght@700&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="estilo.css?v=90">
+<link rel="stylesheet" href="extras.css?v=90">
 </head>
-<body><p>Esta página se movió: <a href="/#/post/forense">BitBastion CTF — Forense | b4rp</a></p></body>
+<body>
+<canvas id="fondo" aria-hidden="true"></canvas>
+<div id="progreso" aria-hidden="true"></div>
+<header class="barra-sup"><div>
+  <a class="logo" href="#/"><i class="logo-ico" aria-hidden="true"><svg viewBox="0 0 48 48" width="38" height="38"><path fill="#2b2b31" stroke="var(--texto)" stroke-width="1.8" stroke-linejoin="round" d="M24 2C11.5 2 5.5 12.5 5.5 25c0 5 .5 8-2.5 13.5C8.5 44 15 46 24 46s15.5-2 21-7.5C42 33 42.5 30 42.5 25 42.5 12.5 36.5 2 24 2Z"/><path fill="#0b0b0d" d="M24 5.5C14 5.5 9 13.5 9 23.5c0 9 5.5 20 15 20s15-11 15-20c0-10-5-18-15-18Z"/><path fill="#e31e24" d="M24 7.5C15.5 7.5 11 14 11 22.5c0 5.5 1.4 9.8 4.3 13.2 2.6 3 5 5.8 8.7 5.8s6.1-2.8 8.7-5.8C35.6 32.3 37 28 37 22.5 37 14 32.5 7.5 24 7.5Z"/><path fill="#120203" d="M23.3 29.2C21 24.6 15.7 23.4 11.7 17c-1.7 5.8-.9 13 3.8 17.2 3.3-.6 6.4-2.2 7.8-5Z"/><path class="mirada" fill="#fff" d="M20.7 28.6c-1.7-2.7-5.2-3.9-7.3-7-.8 2.7-.3 7.6 2.7 10 1.9.2 4.3-.9 4.6-3Z"/><g transform="translate(48 0) scale(-1 1)"><path fill="#120203" d="M23.3 29.2C21 24.6 15.7 23.4 11.7 17c-1.7 5.8-.9 13 3.8 17.2 3.3-.6 6.4-2.2 7.8-5Z"/><path class="mirada" fill="#fff" d="M20.7 28.6c-1.7-2.7-5.2-3.9-7.3-7-.8 2.7-.3 7.6 2.7 10 1.9.2 4.3-.9 4.6-3Z"/></g></svg></i>b4rp</a>
+  <button id="menu" type="button" data-ia="menu" aria-label="Menú" aria-expanded="false"><i data-icono="menu"></i></button>
+  <nav id="nav"><a href="#/blog" data-i="nav.blog">Writeups</a><a href="#/proyectos" data-i="nav.proyectos">Proyectos</a><a href="#/about" data-i="nav.about">About</a></nav>
+  <button id="buscador" type="button" data-ia="buscar todo" aria-label="Buscar en todo el sitio" aria-haspopup="dialog"><i data-icono="lupa"></i><kbd>Ctrl K</kbd></button>
+  <button id="idioma" type="button" data-ia="idioma" aria-label="Cambiar idioma"><b data-l="es">ES</b><b data-l="en">EN</b></button>
+  <button id="tema" type="button" role="switch" data-ia="tema" aria-label="Cambiar tema" aria-checked="true"></button>
+</div></header>
+
+<div id="vista"><main class="pagina lectura"><div class="texto"><h1>BitBastion CTF — Forense</h1><p class="entrada">Writeup técnico de la categoría Forense del CTF BitBastion (10 retos): reparar magic bytes, censura mal hecha y metadatos en PDF, secretos en el historial de git, telnet en texto plano en un pcap, reconstruir una SQLi ciega desde los logs, XOR en un volcado de memoria, un adjunto MIME en base64, carving de un archivo borrado y filas borradas que sobreviven en SQLite.</p><div class="cuerpo"><blockquote class="prompt-info">
+  <p>Writeups de la categoría <strong>Forense</strong> del <strong>CTF de BitBastion</strong>. El análisis forense consiste en
+reconstruir qué pasó a partir de lo que quedó: un archivo roto, un PDF “censurado”, un
+historial de git, una captura de red, unos logs, un volcado de RAM, un correo, un pendrive con un archivo «borrado», un PDF con
+metadatos y una base SQLite con una fila fantasma. En varios
+retos muestro el camino con herramienta estándar (Wireshark, exiftool, git) <strong>y</strong> el script
+que hace lo mismo a mano, porque entender el formato por dentro es la mitad del forense.</p>
+</blockquote>
+
+<blockquote class="prompt-tip">
+  <p>Los archivos de estos retos están en el repositorio público
+<a target="_blank" rel="noopener" href="https://github.com/b4rp/bitbastionctf"><code>b4rp/bitbastionctf</code></a>, carpeta
+<code>ediciones/2026-2/forense/</code>. Clónalo para levantarlos en tu propia máquina y resolverlos tú mismo
+(sin flags ni soluciones: esas están aquí, en el writeup).</p>
+</blockquote>
+
+<h2 id="s-índice">Índice</h2>
+
+<div class="tabla"><table>
+  <thead>
+    <tr>
+      <th style="text-align: left">#</th>
+      <th style="text-align: left">Reto</th>
+      <th style="text-align: left">Dificultad</th>
+      <th style="text-align: left">Puntos</th>
+      <th style="text-align: left">Técnica</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: left">01</td>
+      <td style="text-align: left">Cabecera rota</td>
+      <td style="text-align: left">Easy</td>
+      <td style="text-align: left">50</td>
+      <td style="text-align: left">Magic bytes / firma PNG</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">02</td>
+      <td style="text-align: left">Censura fallida</td>
+      <td style="text-align: left">Medium</td>
+      <td style="text-align: left">100</td>
+      <td style="text-align: left">Texto bajo un rectángulo en PDF</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">03</td>
+      <td style="text-align: left">Git olvidadizo</td>
+      <td style="text-align: left">Medium</td>
+      <td style="text-align: left">100</td>
+      <td style="text-align: left">Secreto en el historial de git</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">04</td>
+      <td style="text-align: left">Captura</td>
+      <td style="text-align: left">Hard</td>
+      <td style="text-align: left">150</td>
+      <td style="text-align: left">Telnet en texto plano (pcap)</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">05</td>
+      <td style="text-align: left">Rastro en los logs</td>
+      <td style="text-align: left">Hard</td>
+      <td style="text-align: left">150</td>
+      <td style="text-align: left">Reconstruir una SQLi ciega</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">06</td>
+      <td style="text-align: left">Volcado sospechoso</td>
+      <td style="text-align: left">Hard</td>
+      <td style="text-align: left">150</td>
+      <td style="text-align: left">XOR en un volcado de memoria</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">07</td>
+      <td style="text-align: left">Factura adjunta</td>
+      <td style="text-align: left">Medium</td>
+      <td style="text-align: left">100</td>
+      <td style="text-align: left">Adjunto MIME en base64</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">08</td>
+      <td style="text-align: left">Papelera de reciclaje</td>
+      <td style="text-align: left">Medium</td>
+      <td style="text-align: left">100</td>
+      <td style="text-align: left">Carving de archivo borrado</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">09</td>
+      <td style="text-align: left">Acta con metadatos</td>
+      <td style="text-align: left">Medium</td>
+      <td style="text-align: left">100</td>
+      <td style="text-align: left">Metadatos de PDF (/Keywords)</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">10</td>
+      <td style="text-align: left">Fila fantasma</td>
+      <td style="text-align: left">Medium</td>
+      <td style="text-align: left">100</td>
+      <td style="text-align: left">Fila borrada que vive en SQLite</td>
+    </tr>
+  </tbody>
+</table></div>
+
+<hr />
+
+<h2 id="s-01--cabecera-rota-50-pts">01 — Cabecera rota (50 pts)</h2>
+
+<blockquote>
+  <p><em>Recuperamos este archivo de un disco dañado. El sistema dice que es “data” y ningún
+programa lo quiere abrir.</em></p>
+</blockquote>
+
+<p>Archivo: <code>recuperado.dat</code>. Cada formato se identifica por sus <strong>magic bytes</strong>: los primeros
+bytes del archivo. Si están corruptos, el sistema no sabe qué es.</p>
+
+<h3 id="s-reconocimiento">Reconocimiento</h3>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>file recuperado.dat
+<span class="c"># recuperado.dat: data      &lt;- no reconoce el tipo</span>
+
+xxd recuperado.dat | <span class="nb">head</span> <span class="nt">-2</span>
+<span class="c"># 00000000: 0000 0000 0000 0000 0000 0000 4948 4452   ............IHDR</span>
+</code></pre></div></div>
+
+<p>La pista está en el offset 12: aparece <code>IHDR</code>, el primer <em>chunk</em> de un <strong>PNG</strong>. Es decir,
+alguien machacó la firma de 8 bytes del PNG. La firma correcta es fija:</p>
+
+<pre><code class="language-text">89 50 4E 47 0D 0A 1A 0A      (\x89 P N G \r \n \x1a \n)
+</code></pre>
+
+<h3 id="s-reparación-script-completo">Reparación (script completo)</h3>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="sh">"""</span><span class="s">Restaura la firma PNG. La flag es VISUAL: se guarda la imagen reparada.</span><span class="sh">"""</span>
+<span class="kn">import</span> <span class="n">pathlib</span>
+
+<span class="n">data</span> <span class="o">=</span> <span class="nf">bytearray</span><span class="p">(</span><span class="n">pathlib</span><span class="p">.</span><span class="nc">Path</span><span class="p">(</span><span class="sh">"</span><span class="s">recuperado.dat</span><span class="sh">"</span><span class="p">).</span><span class="nf">read_bytes</span><span class="p">())</span>
+
+<span class="c1"># Confirmar que detrás hay un PNG: el chunk IHDR va justo después de la firma.
+</span><span class="k">assert</span> <span class="n">data</span><span class="p">[</span><span class="mi">12</span><span class="p">:</span><span class="mi">16</span><span class="p">]</span> <span class="o">==</span> <span class="sa">b</span><span class="sh">"</span><span class="s">IHDR</span><span class="sh">"</span>
+
+<span class="c1"># Reescribir los 8 bytes de la firma PNG.
+</span><span class="n">data</span><span class="p">[</span><span class="mi">0</span><span class="p">:</span><span class="mi">8</span><span class="p">]</span> <span class="o">=</span> <span class="sa">b</span><span class="sh">"</span><span class="se">\x89</span><span class="s">PNG</span><span class="se">\r\n\x1a\n</span><span class="sh">"</span>
+
+<span class="n">pathlib</span><span class="p">.</span><span class="nc">Path</span><span class="p">(</span><span class="sh">"</span><span class="s">reparado.png</span><span class="sh">"</span><span class="p">).</span><span class="nf">write_bytes</span><span class="p">(</span><span class="nf">bytes</span><span class="p">(</span><span class="n">data</span><span class="p">))</span>
+<span class="nf">print</span><span class="p">(</span><span class="sh">"</span><span class="s">Abre reparado.png</span><span class="sh">"</span><span class="p">)</span>
+</code></pre></div></div>
+
+<p>Se puede hacer idéntico en un editor hexadecimal (hexed.it, <code>hexedit</code>, HxD): sobrescribir
+los primeros 8 bytes y guardar como <code>.png</code>. Al abrir la imagen, la flag está escrita dentro.</p>
+
+<h3 id="s-flag">Flag</h3>
+
+<pre><code class="language-text">BitBastion{MAGIC_BYTES_ARREGLADOS}
+</code></pre>
+
+<hr />
+
+<h2 id="s-02--censura-fallida-100-pts">02 — Censura fallida (100 pts)</h2>
+
+<blockquote>
+  <p><em>El becario tapó la información sensible con rectángulos negros y se fue tranquilo a casa.</em></p>
+</blockquote>
+
+<p>Archivo: <code>informe_censurado.pdf</code>. Error clásico: dibujar un rectángulo negro <strong>encima</strong> del
+texto no borra el texto; solo lo tapa visualmente. El texto sigue en el stream de contenido
+del PDF.</p>
+
+<h3 id="s-camino-rápido">Camino rápido</h3>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c"># Extraer todo el texto (ignora los gráficos encima).</span>
+pdftotext informe_censurado.pdf - | <span class="nb">grep</span> <span class="nt">-i</span> bitbastion
+
+<span class="c"># O simplemente: abrir el PDF, seleccionar con el ratón la zona "tachada" y copiar.</span>
+</code></pre></div></div>
+
+<h3 id="s-camino-con-código-entendiendo-el-pdf">Camino con código (entendiendo el PDF)</h3>
+
+<p>El contenido de una página va en objetos <code>stream ... endstream</code>, normalmente comprimidos con
+<em>Flate</em> (zlib). Descomprimiéndolos aparece el texto:</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="sh">"""</span><span class="s">Descomprime los streams del PDF y busca la flag en el texto.</span><span class="sh">"""</span>
+<span class="kn">import</span> <span class="n">re</span>
+<span class="kn">import</span> <span class="n">zlib</span>
+
+<span class="n">pdf</span> <span class="o">=</span> <span class="nf">open</span><span class="p">(</span><span class="sh">"</span><span class="s">informe_censurado.pdf</span><span class="sh">"</span><span class="p">,</span> <span class="sh">"</span><span class="s">rb</span><span class="sh">"</span><span class="p">).</span><span class="nf">read</span><span class="p">()</span>
+
+<span class="c1"># Cada stream de contenido va entre "stream\n" y "\nendstream".
+</span><span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">re</span><span class="p">.</span><span class="nf">findall</span><span class="p">(</span><span class="sa">rb</span><span class="sh">"</span><span class="s">stream\n(.*?)\nendstream</span><span class="sh">"</span><span class="p">,</span> <span class="n">pdf</span><span class="p">,</span> <span class="n">re</span><span class="p">.</span><span class="n">S</span><span class="p">):</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">contenido</span> <span class="o">=</span> <span class="n">zlib</span><span class="p">.</span><span class="nf">decompress</span><span class="p">(</span><span class="n">s</span><span class="p">)</span>   <span class="c1"># Flate/zlib
+</span>    <span class="k">except</span> <span class="n">zlib</span><span class="p">.</span><span class="n">error</span><span class="p">:</span>
+        <span class="k">continue</span>
+    <span class="n">m</span> <span class="o">=</span> <span class="n">re</span><span class="p">.</span><span class="nf">search</span><span class="p">(</span><span class="sa">rb</span><span class="sh">"</span><span class="s">BitBastion\{[^}]+\}</span><span class="sh">"</span><span class="p">,</span> <span class="n">contenido</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">m</span><span class="p">:</span>
+        <span class="nf">print</span><span class="p">(</span><span class="n">m</span><span class="p">.</span><span class="nf">group</span><span class="p">(</span><span class="mi">0</span><span class="p">).</span><span class="nf">decode</span><span class="p">())</span>
+        <span class="k">break</span>
+</code></pre></div></div>
+
+<h3 id="s-flag-1">Flag</h3>
+
+<pre><code class="language-text">BitBastion{r3d4cc10n_m4l_h3ch4}
+</code></pre>
+
+<blockquote class="prompt-warning">
+  <p><strong>Mitigación:</strong> censurar de verdad implica <strong>borrar</strong> el contenido, no taparlo. Herramientas
+de <em>redaction</em> reales (Adobe Redact, <code>qpdf</code>, aplanar a imagen y re-OCR) eliminan el texto
+subyacente. Este error ha filtrado documentos judiciales reales.</p>
+</blockquote>
+
+<hr />
+
+<h2 id="s-03--git-olvidadizo-100-pts">03 — Git olvidadizo (100 pts)</h2>
+
+<blockquote>
+  <p><em>Subió una contraseña por error, pero dice que no pasa nada porque “ya la borró en el
+siguiente commit”.</em></p>
+</blockquote>
+
+<p>Archivo: <code>web-del-club.tar.gz</code>. Git guarda <strong>todo</strong> el historial: borrar un secreto en un
+commit posterior no lo elimina, solo deja de mostrarlo en la versión actual. El objeto con el
+secreto sigue en <code>.git</code>.</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c"># 1) Descomprimir el repositorio.</span>
+<span class="nb">tar </span>xzf web-del-club.tar.gz
+<span class="nb">cd </span>web-del-club
+
+<span class="c"># 2) Ver el historial completo con los diffs (incluye lo que se borró).</span>
+git log <span class="nt">-p</span> <span class="nt">--all</span> | <span class="nb">grep</span> <span class="nt">-i</span> <span class="nt">-C3</span> bitbastion
+
+<span class="c"># 3) O inspeccionar commit por commit.</span>
+git log <span class="nt">--oneline</span> <span class="nt">--all</span>
+git show &lt;hash_del_commit_que_agregó_la_clave&gt;
+</code></pre></div></div>
+
+<p>El mismo proceso automatizado:</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kn">import</span> <span class="n">re</span>
+<span class="kn">import</span> <span class="n">subprocess</span>
+<span class="kn">import</span> <span class="n">tarfile</span>
+<span class="kn">import</span> <span class="n">tempfile</span>
+
+<span class="k">with</span> <span class="n">tempfile</span><span class="p">.</span><span class="nc">TemporaryDirectory</span><span class="p">()</span> <span class="k">as</span> <span class="n">tmp</span><span class="p">:</span>
+    <span class="k">with</span> <span class="n">tarfile</span><span class="p">.</span><span class="nf">open</span><span class="p">(</span><span class="sh">"</span><span class="s">web-del-club.tar.gz</span><span class="sh">"</span><span class="p">)</span> <span class="k">as</span> <span class="n">t</span><span class="p">:</span>
+        <span class="n">t</span><span class="p">.</span><span class="nf">extractall</span><span class="p">(</span><span class="n">tmp</span><span class="p">,</span> <span class="nb">filter</span><span class="o">=</span><span class="sh">"</span><span class="s">data</span><span class="sh">"</span><span class="p">)</span>
+
+    <span class="c1"># git log -p --all vuelca TODOS los diffs de TODAS las ramas.
+</span>    <span class="n">log</span> <span class="o">=</span> <span class="n">subprocess</span><span class="p">.</span><span class="nf">run</span><span class="p">(</span>
+        <span class="p">[</span><span class="sh">"</span><span class="s">git</span><span class="sh">"</span><span class="p">,</span> <span class="sh">"</span><span class="s">-C</span><span class="sh">"</span><span class="p">,</span> <span class="sa">f</span><span class="sh">"</span><span class="si">{</span><span class="n">tmp</span><span class="si">}</span><span class="s">/web-del-club</span><span class="sh">"</span><span class="p">,</span> <span class="sh">"</span><span class="s">log</span><span class="sh">"</span><span class="p">,</span> <span class="sh">"</span><span class="s">-p</span><span class="sh">"</span><span class="p">,</span> <span class="sh">"</span><span class="s">--all</span><span class="sh">"</span><span class="p">],</span>
+        <span class="n">capture_output</span><span class="o">=</span><span class="bp">True</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="bp">True</span><span class="p">,</span> <span class="n">check</span><span class="o">=</span><span class="bp">True</span><span class="p">,</span>
+    <span class="p">).</span><span class="n">stdout</span>
+
+<span class="nf">print</span><span class="p">(</span><span class="n">re</span><span class="p">.</span><span class="nf">search</span><span class="p">(</span><span class="sa">r</span><span class="sh">"</span><span class="s">BitBastion\{[^}]+\}</span><span class="sh">"</span><span class="p">,</span> <span class="n">log</span><span class="p">).</span><span class="nf">group</span><span class="p">(</span><span class="mi">0</span><span class="p">))</span>
+</code></pre></div></div>
+
+<h3 id="s-flag-2">Flag</h3>
+
+<pre><code class="language-text">BitBastion{g1t_n0_0lv1d4}
+</code></pre>
+
+<blockquote class="prompt-warning">
+  <p><strong>Mitigación:</strong> si subiste un secreto, considéralo <strong>comprometido</strong>: rótalo. Para limpiar el
+historial, <code>git filter-repo</code> (o BFG) reescribe los commits, pero el secreto viejo sigue en
+cualquier clon o fork ya hecho.</p>
+</blockquote>
+
+<hr />
+
+<h2 id="s-04--captura-150-pts">04 — Captura (150 pts)</h2>
+
+<blockquote>
+  <p><em>Alguien entró a un servidor usando un protocolo de los años 70 que nunca debió seguir
+encendido.</em></p>
+</blockquote>
+
+<p>Archivo: <code>captura.pcap</code>. Ese protocolo es <strong>Telnet</strong> (puerto 23), que transmite todo —
+incluida la contraseña — en <strong>texto plano</strong>.</p>
+
+<h3 id="s-camino-con-wireshark--tshark">Camino con Wireshark / tshark</h3>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c"># En Wireshark: Analyze -&gt; Follow -&gt; TCP Stream sobre cualquier paquete telnet.</span>
+<span class="c"># En consola, tshark reconstruye el flujo del cliente (lo que se tecleó):</span>
+tshark <span class="nt">-r</span> captura.pcap <span class="nt">-Y</span> telnet <span class="nt">-T</span> fields <span class="nt">-e</span> telnet.data | <span class="nb">tr</span> <span class="nt">-d</span> <span class="s1">'\n'</span>
+</code></pre></div></div>
+
+<h3 id="s-camino-con-código-parsear-el-pcap-a-mano">Camino con código: parsear el pcap a mano</h3>
+
+<p>Esto es lo instructivo. Un pcap es una cabecera global de 24 bytes y luego, por paquete, una
+cabecera de 16 bytes seguida del frame crudo. Hay que atravesar las capas:
+<strong>Ethernet (14 bytes) → IP → TCP → payload</strong>, quedarse con lo que va al puerto 23 y
+reordenarlo por número de secuencia.</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="sh">"""</span><span class="s">Reconstruye lo que el cliente envió al puerto 23 y busca la flag.</span><span class="sh">"""</span>
+<span class="kn">import</span> <span class="n">re</span>
+<span class="kn">import</span> <span class="n">struct</span>
+
+<span class="n">data</span> <span class="o">=</span> <span class="nf">open</span><span class="p">(</span><span class="sh">"</span><span class="s">captura.pcap</span><span class="sh">"</span><span class="p">,</span> <span class="sh">"</span><span class="s">rb</span><span class="sh">"</span><span class="p">).</span><span class="nf">read</span><span class="p">()</span>
+
+<span class="n">pos</span> <span class="o">=</span> <span class="mi">24</span>          <span class="c1"># saltar la cabecera global del pcap
+</span><span class="n">segmentos</span> <span class="o">=</span> <span class="p">{}</span>    <span class="c1"># seq -&gt; payload, para reordenar
+</span>
+<span class="k">while</span> <span class="n">pos</span> <span class="o">&lt;</span> <span class="nf">len</span><span class="p">(</span><span class="n">data</span><span class="p">):</span>
+    <span class="c1"># Cabecera de registro por paquete: ts_seg, ts_usec, caplen, origlen.
+</span>    <span class="n">_</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">incl</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">struct</span><span class="p">.</span><span class="nf">unpack</span><span class="p">(</span><span class="sh">"</span><span class="s">&lt;IIII</span><span class="sh">"</span><span class="p">,</span> <span class="n">data</span><span class="p">[</span><span class="n">pos</span><span class="p">:</span><span class="n">pos</span> <span class="o">+</span> <span class="mi">16</span><span class="p">])</span>
+    <span class="n">frame</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="n">pos</span> <span class="o">+</span> <span class="mi">16</span><span class="p">:</span><span class="n">pos</span> <span class="o">+</span> <span class="mi">16</span> <span class="o">+</span> <span class="n">incl</span><span class="p">]</span>
+    <span class="n">pos</span> <span class="o">+=</span> <span class="mi">16</span> <span class="o">+</span> <span class="n">incl</span>
+
+    <span class="c1"># Ethernet: EtherType en 12:14 debe ser 0x0800 (IPv4); protocolo IP (byte 23) == 6 (TCP).
+</span>    <span class="k">if</span> <span class="n">frame</span><span class="p">[</span><span class="mi">12</span><span class="p">:</span><span class="mi">14</span><span class="p">]</span> <span class="o">!=</span> <span class="sa">b</span><span class="sh">"</span><span class="se">\x08\x00</span><span class="sh">"</span> <span class="ow">or</span> <span class="n">frame</span><span class="p">[</span><span class="mi">23</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">6</span><span class="p">:</span>
+        <span class="k">continue</span>
+
+    <span class="n">ip</span> <span class="o">=</span> <span class="n">frame</span><span class="p">[</span><span class="mi">14</span><span class="p">:]</span>
+    <span class="n">ihl</span> <span class="o">=</span> <span class="p">(</span><span class="n">ip</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&amp;</span> <span class="mh">0x0F</span><span class="p">)</span> <span class="o">*</span> <span class="mi">4</span>            <span class="c1"># longitud de cabecera IP (en palabras de 32 bits)
+</span>    <span class="n">total_len</span> <span class="o">=</span> <span class="n">struct</span><span class="p">.</span><span class="nf">unpack</span><span class="p">(</span><span class="sh">"</span><span class="s">!H</span><span class="sh">"</span><span class="p">,</span> <span class="n">ip</span><span class="p">[</span><span class="mi">2</span><span class="p">:</span><span class="mi">4</span><span class="p">])[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="n">tcp</span> <span class="o">=</span> <span class="n">ip</span><span class="p">[</span><span class="n">ihl</span><span class="p">:]</span>
+
+    <span class="n">dport</span> <span class="o">=</span> <span class="n">struct</span><span class="p">.</span><span class="nf">unpack</span><span class="p">(</span><span class="sh">"</span><span class="s">!H</span><span class="sh">"</span><span class="p">,</span> <span class="n">tcp</span><span class="p">[</span><span class="mi">2</span><span class="p">:</span><span class="mi">4</span><span class="p">])[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="n">seq</span> <span class="o">=</span> <span class="n">struct</span><span class="p">.</span><span class="nf">unpack</span><span class="p">(</span><span class="sh">"</span><span class="s">!I</span><span class="sh">"</span><span class="p">,</span> <span class="n">tcp</span><span class="p">[</span><span class="mi">4</span><span class="p">:</span><span class="mi">8</span><span class="p">])[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="n">data_offset</span> <span class="o">=</span> <span class="p">(</span><span class="n">tcp</span><span class="p">[</span><span class="mi">12</span><span class="p">]</span> <span class="o">&gt;&gt;</span> <span class="mi">4</span><span class="p">)</span> <span class="o">*</span> <span class="mi">4</span>   <span class="c1"># longitud de cabecera TCP
+</span>    <span class="n">payload</span> <span class="o">=</span> <span class="n">tcp</span><span class="p">[</span><span class="n">data_offset</span><span class="p">:</span><span class="n">total_len</span> <span class="o">-</span> <span class="n">ihl</span><span class="p">]</span>
+
+    <span class="k">if</span> <span class="n">dport</span> <span class="o">==</span> <span class="mi">23</span> <span class="ow">and</span> <span class="n">payload</span><span class="p">:</span>        <span class="c1"># tráfico hacia el servidor telnet
+</span>        <span class="n">segmentos</span><span class="p">[</span><span class="n">seq</span><span class="p">]</span> <span class="o">=</span> <span class="n">payload</span>
+
+<span class="c1"># Reordenar por número de secuencia y concatenar.
+</span><span class="n">flujo</span> <span class="o">=</span> <span class="sa">b</span><span class="sh">""</span><span class="p">.</span><span class="nf">join</span><span class="p">(</span><span class="n">segmentos</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nf">sorted</span><span class="p">(</span><span class="n">segmentos</span><span class="p">))</span>
+<span class="nf">print</span><span class="p">(</span><span class="n">re</span><span class="p">.</span><span class="nf">search</span><span class="p">(</span><span class="sa">rb</span><span class="sh">"</span><span class="s">BitBastion\{[^}]+\}</span><span class="sh">"</span><span class="p">,</span> <span class="n">flujo</span><span class="p">).</span><span class="nf">group</span><span class="p">(</span><span class="mi">0</span><span class="p">).</span><span class="nf">decode</span><span class="p">())</span>
+</code></pre></div></div>
+
+<h3 id="s-flag-3">Flag</h3>
+
+<pre><code class="language-text">BitBastion{t3ln3t_3n_t3xt0_pl4n0}
+</code></pre>
+
+<blockquote class="prompt-warning">
+  <p><strong>Mitigación:</strong> Telnet (y FTP, y HTTP) mandan credenciales en claro. Sustitúyelos por SSH /
+SFTP / HTTPS. Cualquiera en la ruta de red puede leer un flujo telnet con un <code>tcpdump</code>.</p>
+</blockquote>
+
+<hr />
+
+<h2 id="s-05--rastro-en-los-logs-150-pts">05 — Rastro en los logs (150 pts)</h2>
+
+<blockquote>
+  <p><em>El atacante no subió ningún archivo, pero algo se llevó de la base de datos: lo vimos en
+los logs.</em></p>
+</blockquote>
+
+<p>Archivo: <code>access.log</code>. El rastro es una <strong>SQL injection ciega basada en booleanos</strong>. El
+atacante no podía ver los datos directamente, así que los extrajo <strong>letra por letra</strong>,
+preguntando a la base cosas del tipo <em>“¿el carácter N del secreto es igual a X?”</em> y mirando si
+la respuesta cambiaba.</p>
+
+<h3 id="s-anatomía-del-ataque-en-el-log">Anatomía del ataque en el log</h3>
+
+<p>Cada petición del atacante lleva, ya URL-decodificada, algo como:</p>
+
+<pre><code class="language-text">... AND ASCII(SUBSTRING((SELECT secreto FROM ...),&lt;posición&gt;,1))=&lt;valor&gt; HTTP/1.1" 200 &lt;tamaño&gt;
+</code></pre>
+
+<ul>
+  <li><code>SUBSTRING(secreto, posición, 1)</code> toma un carácter.</li>
+  <li><code>ASCII(...) = valor</code> pregunta por su código.</li>
+  <li>La respuesta HTTP es siempre <code>200</code>, pero su <strong>tamaño</strong> cambia: una página “verdadero” y una
+“falso” tienen longitudes distintas. Como la mayoría de las conjeturas son falsas, el tamaño
+<strong>verdadero</strong> es el que aparece <strong>menos veces</strong>.</li>
+</ul>
+
+<h3 id="s-reconstrucción-script-completo">Reconstrucción (script completo)</h3>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="sh">"""</span><span class="s">Filtra las peticiones de la SQLi ciega y reconstruye el dato robado.</span><span class="sh">"""</span>
+<span class="kn">import</span> <span class="n">collections</span>
+<span class="kn">import</span> <span class="n">re</span>
+<span class="kn">from</span> <span class="n">urllib.parse</span> <span class="kn">import</span> <span class="n">unquote</span>
+
+<span class="n">log</span> <span class="o">=</span> <span class="nf">open</span><span class="p">(</span><span class="sh">"</span><span class="s">access.log</span><span class="sh">"</span><span class="p">).</span><span class="nf">read</span><span class="p">().</span><span class="nf">splitlines</span><span class="p">()</span>
+
+<span class="n">peticiones</span> <span class="o">=</span> <span class="p">[]</span>   <span class="c1"># (posición, valor_ascii, status, tamaño)
+</span><span class="k">for</span> <span class="n">linea</span> <span class="ow">in</span> <span class="n">log</span><span class="p">:</span>
+    <span class="n">m</span> <span class="o">=</span> <span class="n">re</span><span class="p">.</span><span class="nf">search</span><span class="p">(</span><span class="sa">r</span><span class="sh">"</span><span class="s">SUBSTRING\(.*?,(\d+),1\)\)=(\d+) HTTP/1.1\" (\d+) (\d+)</span><span class="sh">"</span><span class="p">,</span>
+                  <span class="nf">unquote</span><span class="p">(</span><span class="n">linea</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">m</span><span class="p">:</span>
+        <span class="n">peticiones</span><span class="p">.</span><span class="nf">append</span><span class="p">(</span><span class="nf">tuple</span><span class="p">(</span><span class="nf">map</span><span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">m</span><span class="p">.</span><span class="nf">groups</span><span class="p">())))</span>
+
+<span class="c1"># El tamaño de respuesta "verdadero" es el menos frecuente.
+</span><span class="n">tamanos</span> <span class="o">=</span> <span class="n">collections</span><span class="p">.</span><span class="nc">Counter</span><span class="p">(</span><span class="n">p</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">peticiones</span><span class="p">)</span>
+<span class="n">size_true</span> <span class="o">=</span> <span class="nf">min</span><span class="p">(</span><span class="n">tamanos</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="n">tamanos</span><span class="p">.</span><span class="n">get</span><span class="p">)</span>
+
+<span class="c1"># Para cada posición, el valor ASCII cuya respuesta fue "verdadera" es el carácter correcto.
+</span><span class="n">chars</span> <span class="o">=</span> <span class="p">{</span><span class="n">pos</span><span class="p">:</span> <span class="nf">chr</span><span class="p">(</span><span class="n">val</span><span class="p">)</span> <span class="k">for</span> <span class="n">pos</span><span class="p">,</span> <span class="n">val</span><span class="p">,</span> <span class="n">status</span><span class="p">,</span> <span class="n">size</span> <span class="ow">in</span> <span class="n">peticiones</span> <span class="k">if</span> <span class="n">size</span> <span class="o">==</span> <span class="n">size_true</span><span class="p">}</span>
+<span class="nf">print</span><span class="p">(</span><span class="sh">""</span><span class="p">.</span><span class="nf">join</span><span class="p">(</span><span class="n">chars</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nf">sorted</span><span class="p">(</span><span class="n">chars</span><span class="p">)))</span>
+</code></pre></div></div>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>python solve.py
+<span class="c"># BitBastion{bl1nd_sql1_3n_l0s_l0gs}</span>
+</code></pre></div></div>
+
+<h3 id="s-flag-4">Flag</h3>
+
+<pre><code class="language-text">BitBastion{bl1nd_sql1_3n_l0s_l0gs}
+</code></pre>
+
+<blockquote class="prompt-tip">
+  <p>El reto enseña las dos caras: cómo <strong>se ve</strong> una SQLi ciega desde el lado del defensor (un
+pico de peticiones casi idénticas desde una IP, variando un índice) y cómo <strong>reconstruir</strong>
+lo que se filtró. La automatización es obligatoria: a mano serían miles de peticiones.</p>
+</blockquote>
+
+<hr />
+
+<h2 id="s-06--volcado-sospechoso-150-pts">06 — Volcado sospechoso (150 pts)</h2>
+
+<blockquote>
+  <p><em>Capturamos un volcado de memoria antes de que lo apagara. Algunos procesos dejan cosas
+sueltas por ahí.</em></p>
+</blockquote>
+
+<p>Archivo: <code>volcado.dmp</code>. La RAM es un pajar: lo primero es buscar cadenas legibles.</p>
+
+<h3 id="s-paso-1--encontrar-la-clave">Paso 1 — encontrar la clave</h3>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c"># Buscar variables de entorno / cadenas con pinta de clave.</span>
+strings volcado.dmp | <span class="nb">grep</span> <span class="nt">-i</span> key
+<span class="c"># ... CTF_DEBUG_KEY=0x5a ...</span>
+</code></pre></div></div>
+
+<h3 id="s-paso-2--localizar-el-bloque-cifrado">Paso 2 — localizar el bloque cifrado</h3>
+
+<p>La segunda pista dice: la flag va entre los marcadores <code>DE AD BE EF</code> y <code>CA FE BA BE</code>, está
+cifrada con <strong>XOR</strong> usando esa clave y, además, <strong>invertida byte a byte</strong>.</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c"># Ver el bloque entre marcadores en hexadecimal.</span>
+<span class="nb">grep</span> <span class="nt">-aboP</span> <span class="s2">"</span><span class="se">\x</span><span class="s2">de</span><span class="se">\x</span><span class="s2">ad</span><span class="se">\x</span><span class="s2">be</span><span class="se">\x</span><span class="s2">ef"</span> volcado.dmp   <span class="c"># offset del marcador inicial</span>
+</code></pre></div></div>
+
+<h3 id="s-paso-3--descifrar-script-completo">Paso 3 — descifrar (script completo)</h3>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kn">import</span> <span class="n">re</span>
+
+<span class="n">datos</span> <span class="o">=</span> <span class="nf">open</span><span class="p">(</span><span class="sh">"</span><span class="s">volcado.dmp</span><span class="sh">"</span><span class="p">,</span> <span class="sh">"</span><span class="s">rb</span><span class="sh">"</span><span class="p">).</span><span class="nf">read</span><span class="p">()</span>
+
+<span class="c1"># 1) Extraer la clave XOR de la variable de entorno (está en hexadecimal).
+</span><span class="n">clave</span> <span class="o">=</span> <span class="nf">int</span><span class="p">(</span><span class="n">re</span><span class="p">.</span><span class="nf">search</span><span class="p">(</span><span class="sa">rb</span><span class="sh">"</span><span class="s">CTF_DEBUG_KEY=0x([0-9a-f]{2})</span><span class="sh">"</span><span class="p">,</span> <span class="n">datos</span><span class="p">).</span><span class="nf">group</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span> <span class="mi">16</span><span class="p">)</span>
+
+<span class="c1"># 2) Aislar el bloque entre los marcadores DEADBEEF ... CAFEBABE.
+</span><span class="n">i</span> <span class="o">=</span> <span class="n">datos</span><span class="p">.</span><span class="nf">index</span><span class="p">(</span><span class="nb">bytes</span><span class="p">.</span><span class="nf">fromhex</span><span class="p">(</span><span class="sh">"</span><span class="s">DEADBEEF</span><span class="sh">"</span><span class="p">))</span> <span class="o">+</span> <span class="mi">4</span>
+<span class="n">j</span> <span class="o">=</span> <span class="n">datos</span><span class="p">.</span><span class="nf">index</span><span class="p">(</span><span class="nb">bytes</span><span class="p">.</span><span class="nf">fromhex</span><span class="p">(</span><span class="sh">"</span><span class="s">CAFEBABE</span><span class="sh">"</span><span class="p">),</span> <span class="n">i</span><span class="p">)</span>
+<span class="n">bloque</span> <span class="o">=</span> <span class="n">datos</span><span class="p">[</span><span class="n">i</span><span class="p">:</span><span class="n">j</span><span class="p">]</span>
+
+<span class="c1"># 3) XOR byte a byte con la clave y luego invertir el orden de los bytes.
+</span><span class="n">flag</span> <span class="o">=</span> <span class="nf">bytes</span><span class="p">(</span><span class="n">b</span> <span class="o">^</span> <span class="n">clave</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">bloque</span><span class="p">)[::</span><span class="o">-</span><span class="mi">1</span><span class="p">].</span><span class="nf">decode</span><span class="p">(</span><span class="sh">"</span><span class="s">latin1</span><span class="sh">"</span><span class="p">)</span>
+<span class="nf">print</span><span class="p">(</span><span class="n">flag</span><span class="p">)</span>
+</code></pre></div></div>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>python solve.py
+<span class="c"># BitBastion{m3m0r14_vu3lv3_h4bl4r}</span>
+</code></pre></div></div>
+
+<h3 id="s-flag-5">Flag</h3>
+
+<pre><code class="language-text">BitBastion{m3m0r14_vu3lv3_h4bl4r}
+</code></pre>
+
+<blockquote class="prompt-tip">
+  <p>Es un volcado “de juguete” (no un dump real para Volatility), pero enseña el flujo real del
+análisis de memoria: <code>strings</code> para orientarte, marcadores/estructuras para localizar, y
+transformaciones (XOR, endianness) para recuperar. Las claves viven en RAM en claro.</p>
+</blockquote>
+
+<hr />
+
+<h2 id="s-07--factura-adjunta-100-pts">07 — Factura adjunta (100 pts)</h2>
+
+<blockquote>
+  <p><em>Dice que es una factura de camisetas, pero el tesorero jura que no pidió nada.</em></p>
+</blockquote>
+
+<p>Archivo: <code>aviso.eml</code>. Un <code>.eml</code> es un correo <strong>MIME</strong> en texto plano: cabeceras, un cuerpo y
+partes adjuntas, normalmente codificadas en <strong>base64</strong>.</p>
+
+<h3 id="s-camino-manual">Camino manual</h3>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c"># Ver la estructura: cabeceras y límites de las partes (boundary).</span>
+<span class="nb">head</span> <span class="nt">-40</span> aviso.eml
+
+<span class="c"># El adjunto es un bloque base64 tras su cabecera Content-Transfer-Encoding: base64.</span>
+<span class="c"># Copiar ese bloque y decodificarlo:</span>
+<span class="nb">cat </span>adjunto_base64.txt | <span class="nb">base64</span> <span class="nt">-d</span>
+</code></pre></div></div>
+
+<h3 id="s-camino-con-el-módulo-email-robusto">Camino con el módulo <code>email</code> (robusto)</h3>
+
+<p>Dejar que Python parsee el MIME y decodifique cada parte evita errores con los <em>boundaries</em>:</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kn">from</span> <span class="n">email</span> <span class="kn">import</span> <span class="n">message_from_bytes</span>
+
+<span class="n">msg</span> <span class="o">=</span> <span class="nf">message_from_bytes</span><span class="p">(</span><span class="nf">open</span><span class="p">(</span><span class="sh">"</span><span class="s">aviso.eml</span><span class="sh">"</span><span class="p">,</span> <span class="sh">"</span><span class="s">rb</span><span class="sh">"</span><span class="p">).</span><span class="nf">read</span><span class="p">())</span>
+
+<span class="c1"># Recorrer todas las partes del mensaje.
+</span><span class="k">for</span> <span class="n">parte</span> <span class="ow">in</span> <span class="n">msg</span><span class="p">.</span><span class="nf">walk</span><span class="p">():</span>
+    <span class="k">if</span> <span class="n">parte</span><span class="p">.</span><span class="nf">get_filename</span><span class="p">():</span>                       <span class="c1"># es un adjunto
+</span>        <span class="n">contenido</span> <span class="o">=</span> <span class="n">parte</span><span class="p">.</span><span class="nf">get_payload</span><span class="p">(</span><span class="n">decode</span><span class="o">=</span><span class="bp">True</span><span class="p">)</span>  <span class="c1"># decodifica base64 automáticamente
+</span>        <span class="nf">print</span><span class="p">(</span><span class="n">contenido</span><span class="p">.</span><span class="nf">decode</span><span class="p">())</span>
+</code></pre></div></div>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>python solve.py
+<span class="c"># BitBastion{3l_4djunt0_3st4b4_c0d1f1c4d0}</span>
+</code></pre></div></div>
+
+<h3 id="s-flag-6">Flag</h3>
+
+<pre><code class="language-text">BitBastion{3l_4djunt0_3st4b4_c0d1f1c4d0}
+</code></pre>
+
+<blockquote class="prompt-tip">
+  <p>El reto imita el triage de un correo de phishing: nunca abras el adjunto; extráelo y
+analízalo aparte (<code>base64 -d</code>, y luego <code>file</code>/sandbox). Aquí el “adjunto” es inofensivo,
+pero el procedimiento es el mismo que con malware real.</p>
+</blockquote>
+
+<hr />
+
+<h2 id="s-08--papelera-de-reciclaje-100-pts">08 — Papelera de reciclaje (100 pts)</h2>
+
+<blockquote>
+  <p><em>Recuperamos este volcado de un pendrive. Alguien borró un archivo con credenciales, pero
+«borrar» no siempre es «desaparecer». El contenido podría seguir ahí.</em></p>
+</blockquote>
+
+<p>Cuando se borra un archivo, el sistema de ficheros marca sus bloques como <strong>libres</strong> pero no
+los sobrescribe: los bytes siguen en el espacio no asignado hasta que algo los pise. El
+<em>carving</em> los recupera buscando directamente sobre el volcado en crudo. Lo más rápido es
+pescar cadenas:</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>strings volcado.img | <span class="nb">grep </span>BitBastion
+</code></pre></div></div>
+
+<p>Y lo mismo en Python, buscando el patrón de la flag sobre los bytes del volcado:</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kn">import</span> <span class="n">re</span>
+
+<span class="n">datos</span> <span class="o">=</span> <span class="nf">open</span><span class="p">(</span><span class="sh">"</span><span class="s">volcado.img</span><span class="sh">"</span><span class="p">,</span> <span class="sh">"</span><span class="s">rb</span><span class="sh">"</span><span class="p">).</span><span class="nf">read</span><span class="p">()</span>
+<span class="nf">print</span><span class="p">(</span><span class="n">re</span><span class="p">.</span><span class="nf">search</span><span class="p">(</span><span class="sa">rb</span><span class="sh">"</span><span class="s">BitBastion\{[^}]+\}</span><span class="sh">"</span><span class="p">,</span> <span class="n">datos</span><span class="p">).</span><span class="nf">group</span><span class="p">().</span><span class="nf">decode</span><span class="p">())</span>
+</code></pre></div></div>
+
+<h3 id="s-flag-7">Flag</h3>
+
+<pre><code class="language-text">BitBastion{borrar_no_es_lo_mismo_que_destruir}
+</code></pre>
+
+<blockquote class="prompt-warning">
+  <p>Lección: borrar ≠ destruir. Para eliminar datos de verdad hay que sobrescribir el espacio
+(<code>shred</code>, <code>wipe</code>) o, mejor, cifrar el disco entero para que lo borrado sea ilegible sin la
+clave. Es la base de la recuperación forense de archivos.</p>
+</blockquote>
+
+<hr />
+
+<h2 id="s-09--acta-con-metadatos-100-pts">09 — Acta con metadatos (100 pts)</h2>
+
+<blockquote>
+  <p><em>Nos pasaron este PDF con el acta de una reunión. El texto visible no dice nada interesante,
+pero los documentos guardan mucha más información de la que se ve a simple vista.</em></p>
+</blockquote>
+
+<p>El cuerpo de la página es inofensivo a propósito. La flag está en los <strong>metadatos</strong> del
+documento, en el diccionario <code>Info</code> del PDF, campo <code>/Keywords</code>. No hay que leer el PDF
+renderizado, sino su estructura:</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>exiftool acta.pdf | <span class="nb">grep</span> <span class="nt">-i</span> keywords
+<span class="c"># o</span>
+pdfinfo acta.pdf
+<span class="c"># y si no tienes herramientas, los metadatos son texto plano dentro del archivo:</span>
+strings acta.pdf | <span class="nb">grep </span>BitBastion
+</code></pre></div></div>
+
+<h3 id="s-flag-8">Flag</h3>
+
+<pre><code class="language-text">BitBastion{metadatos_pdf_en_el_campo_keywords}
+</code></pre>
+
+<blockquote class="prompt-warning">
+  <p>Lección: PDF, Office e imágenes arrastran metadatos —autor, software, fechas, palabras
+clave, GPS— que filtran más de lo que el autor cree. Antes de publicar un documento conviene
+limpiarlos (<code>exiftool -all= archivo</code>).</p>
+</blockquote>
+
+<hr />
+
+<h2 id="s-10--fila-fantasma-100-pts">10 — Fila fantasma (100 pts)</h2>
+
+<blockquote>
+  <p><em>Esta es la base de datos de socios del club. Dicen que había una cuenta de administrador con
+una clave de respaldo, pero alguien la borró. Un SELECT ya no la encuentra… ¿y el archivo?</em></p>
+</blockquote>
+
+<p>Un <code>SELECT * FROM socios</code> ya no devuelve la cuenta <code>admin</code>: la fila se eliminó con <code>DELETE</code>.
+Pero SQLite, sin <code>VACUUM</code> ni <code>PRAGMA secure_delete</code>, solo marca la celda como libre dentro de
+su página B-tree; <strong>los bytes de la fila siguen en el archivo</strong>. Se ven leyéndolo en crudo:</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>strings club.db | <span class="nb">grep </span>BitBastion
+</code></pre></div></div>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kn">import</span> <span class="n">re</span>
+
+<span class="n">datos</span> <span class="o">=</span> <span class="nf">open</span><span class="p">(</span><span class="sh">"</span><span class="s">club.db</span><span class="sh">"</span><span class="p">,</span> <span class="sh">"</span><span class="s">rb</span><span class="sh">"</span><span class="p">).</span><span class="nf">read</span><span class="p">()</span>        <span class="c1"># el .db es solo un archivo de bytes
+</span><span class="nf">print</span><span class="p">(</span><span class="n">re</span><span class="p">.</span><span class="nf">search</span><span class="p">(</span><span class="sa">rb</span><span class="sh">"</span><span class="s">BitBastion\{[^}]+\}</span><span class="sh">"</span><span class="p">,</span> <span class="n">datos</span><span class="p">).</span><span class="nf">group</span><span class="p">().</span><span class="nf">decode</span><span class="p">())</span>
+</code></pre></div></div>
+
+<p>La clave de respaldo del admin aparece en el espacio liberado de la página, intacta.</p>
+
+<h3 id="s-flag-9">Flag</h3>
+
+<pre><code class="language-text">BitBastion{fila_borrada_sigue_viva_en_el_sqlite}
+</code></pre>
+
+<blockquote class="prompt-warning">
+  <p>Lección: <code>DELETE</code> no borra los bytes del fichero <code>.db</code>. Para eliminarlos hace falta <code>VACUUM</code>
+o <code>PRAGMA secure_delete=ON</code>. Es una fuente habitual de datos «borrados» recuperables, igual
+que el <em>slack space</em> de un disco.</p>
+</blockquote>
+
+<hr />
+
+<h2 id="s-cierre-de-la-categoría">Cierre de la categoría</h2>
+
+<p>Forense recorre los lugares donde queda rastro:</p>
+
+<ul>
+  <li><strong>Cabecera rota</strong> y <strong>Factura adjunta</strong> — formatos de archivo: magic bytes y MIME.</li>
+  <li><strong>Censura fallida</strong> — lo que crees borrado sigue en el stream del PDF.</li>
+  <li><strong>Git olvidadizo</strong> — el historial de git no olvida.</li>
+  <li><strong>Captura</strong> — la red en claro (telnet) lo cuenta todo.</li>
+  <li><strong>Rastro en los logs</strong> — un ataque deja huella; reconstruir una SQLi ciega desde los logs.</li>
+  <li><strong>Volcado sospechoso</strong> — la RAM habla: <code>strings</code>, marcadores y XOR.</li>
+  <li><strong>Papelera de reciclaje</strong> — <em>carving</em>: un archivo borrado sigue en el espacio libre.</li>
+  <li><strong>Acta con metadatos</strong> — el secreto viaja en <code>/Keywords</code>, no en el texto visible.</li>
+  <li><strong>Fila fantasma</strong> — una fila <code>DELETE</code>ada sigue viva en el <code>.db</code> sin <code>VACUUM</code>.</li>
+</ul>
+
+<p>Un patrón se repite: <strong>nada se borra de verdad con taparlo</strong>. Ni un rectángulo en un PDF, ni
+un commit posterior, ni apagar el equipo a tiempo.</p>
+
+<p>Más writeups de este CTF: <a href="#/blog">la categoría BitBastion</a>.</p>
+</div></div></main></div>
+<footer>
+  <p class="frase"><span>hack</span>, <span>learn</span>, <span>write it down</span>, <span>repeat</span></p>
+  <p class="pie"><a href="#/blog" data-i="nav.blog">Writeups</a><a href="#/proyectos" data-i="nav.proyectos">Proyectos</a><a href="#/about" data-i="nav.about">About</a><button type="button" data-abre="juego" data-i="j.titulo">Caza de bugs</button><button type="button" data-abre="atajos" data-i="atajos">Atajos</button><a href="https://github.com/b4rp">GitHub</a><a href="feed.xml">RSS</a></p>
+  <p>© b4rp</p>
+</footer>
+<button id="subir" type="button" data-ia="subir" aria-label="Subir" hidden><i data-icono="subir"></i></button>
+<canvas id="transicion" aria-hidden="true"></canvas>
+<canvas id="capa" aria-hidden="true" hidden></canvas>
+
+<script src="datos.js?v=90"></script>
+<script src="contenido/forense.js"></script>
+<script src="iconos.js?v=90"></script>
+<script src="idioma.js?v=90"></script>
+<script src="letras.js?v=90"></script>
+<script src="arana.js?v=90"></script>
+<script src="tema.js?v=90"></script>
+<script src="zeus-dibujo.js?v=90"></script>
+<script src="trazos.js?v=90"></script>
+<script src="formas.js?v=90"></script>
+<script src="figuras.js?v=90"></script>
+<script src="hilo.js?v=90"></script>
+<script src="paginas.js?v=90"></script>
+<script src="extras.js?v=90"></script>
+<script src="lectura.js?v=90"></script>
+<script src="taller.js?v=90"></script>
+<script src="juego.js?v=90"></script>
+<script src="app.js?v=90"></script>
+<script src="mano.js?v=90"></script>
+<script src="mascota.js?v=90"></script>
+<script src="fondo.js?v=90"></script>
+
+</body>
 </html>

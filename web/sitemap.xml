@@ -2,13 +2,23 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://b4rp.github.io/</loc></url>
   <url><loc>https://b4rp.github.io/posts/zero/</loc></url>
+  <url><loc>https://b4rp.github.io/en/posts/zero/</loc></url>
   <url><loc>https://b4rp.github.io/posts/bitbastion-web/</loc></url>
+  <url><loc>https://b4rp.github.io/en/posts/bitbastion-web/</loc></url>
   <url><loc>https://b4rp.github.io/posts/bitbastion-osint/</loc></url>
+  <url><loc>https://b4rp.github.io/en/posts/bitbastion-osint/</loc></url>
   <url><loc>https://b4rp.github.io/posts/bitbastion-reversing/</loc></url>
+  <url><loc>https://b4rp.github.io/en/posts/bitbastion-reversing/</loc></url>
   <url><loc>https://b4rp.github.io/posts/bitbastion-crypto/</loc></url>
+  <url><loc>https://b4rp.github.io/en/posts/bitbastion-crypto/</loc></url>
   <url><loc>https://b4rp.github.io/posts/bitbastion-forense/</loc></url>
+  <url><loc>https://b4rp.github.io/en/posts/bitbastion-forense/</loc></url>
   <url><loc>https://b4rp.github.io/posts/bitbastion-stego/</loc></url>
+  <url><loc>https://b4rp.github.io/en/posts/bitbastion-stego/</loc></url>
   <url><loc>https://b4rp.github.io/posts/bitbastion-misc/</loc></url>
+  <url><loc>https://b4rp.github.io/en/posts/bitbastion-misc/</loc></url>
   <url><loc>https://b4rp.github.io/posts/mailing/</loc></url>
+  <url><loc>https://b4rp.github.io/en/posts/mailing/</loc></url>
   <url><loc>https://b4rp.github.io/posts/manage/</loc></url>
+  <url><loc>https://b4rp.github.io/en/posts/manage/</loc></url>
 </urlset>

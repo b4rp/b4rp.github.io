@@ -1,15 +1,432 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" data-tema="oscuro">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><base href="/"><script>history.replaceState(null, "", '/' + location.search + '#/post/osint'); document.querySelector("base").remove()</script><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>BitBastion CTF — OSINT | b4rp</title>
 <meta name="description" content="Writeup técnico de la categoría OSINT del CTF BitBastion: pivotar entre perfiles de un volcado offline, geolocalizar una foto por búsqueda inversa y detalles arquitectónicos, delatar al autor real por EXIF y resolver coartadas con husos horarios.">
-<meta property="og:type" content="article"><meta property="og:site_name" content="b4rp"><meta property="og:title" content="BitBastion CTF — OSINT | b4rp"><meta property="og:description" content="Writeup técnico de la categoría OSINT del CTF BitBastion: pivotar entre perfiles de un volcado offline, geolocalizar una foto por búsqueda inversa y detalles arquitectónicos, delatar al autor real por EXIF y resolver coartadas con husos horarios.">
+<meta property="og:type" content="article"><meta property="og:site_name" content="b4rp"><meta property="og:title" content="BitBastion CTF — OSINT"><meta property="og:description" content="Writeup técnico de la categoría OSINT del CTF BitBastion: pivotar entre perfiles de un volcado offline, geolocalizar una foto por búsqueda inversa y detalles arquitectónicos, delatar al autor real por EXIF y resolver coartadas con husos horarios.">
 <meta property="og:url" content="https://b4rp.github.io/posts/bitbastion-osint/"><meta property="og:image" content="https://b4rp.github.io/contenido/img/bitbastion/osint.png"><meta name="twitter:card" content="summary_large_image">
-<link rel="icon" type="image/svg+xml" href="/icono.svg">
-<script>location.replace('/' + location.search + '#/post/osint')</script>
-<meta http-equiv="refresh" content="1;url=/#/post/osint">
-<style>body{margin:0;padding:40px;background:#0b0b0d;color:#ededee;font:16px monospace}a{color:#ff4d50}</style>
+<link rel="canonical" href="https://b4rp.github.io/posts/bitbastion-osint/">
+<link rel="alternate" hreflang="es" href="https://b4rp.github.io/posts/bitbastion-osint/"><link rel="alternate" hreflang="en" href="https://b4rp.github.io/en/posts/bitbastion-osint/"><link rel="alternate" hreflang="x-default" href="https://b4rp.github.io/posts/bitbastion-osint/">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "BitBastion CTF — OSINT", "description": "Writeup técnico de la categoría OSINT del CTF BitBastion: pivotar entre perfiles de un volcado offline, geolocalizar una foto por búsqueda inversa y detalles arquitectónicos, delatar al autor real por EXIF y resolver coartadas con husos horarios.", "inLanguage": "es", "datePublished": "2026-12-09T08:25:00-03:00", "image": "https://b4rp.github.io/contenido/img/bitbastion/osint.png", "url": "https://b4rp.github.io/posts/bitbastion-osint/", "keywords": ["pivoting", "geolocalizacion", "reverse-image-search", "exif", "husos-horarios", "timezones"], "author": {"@type": "Person", "name": "b4rp", "url": "https://b4rp.github.io/"}}</script>
+<link rel="alternate" type="application/atom+xml" title="b4rp" href="feed.xml">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" type="image/svg+xml" href="icono.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Space+Grotesk:wght@700&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="estilo.css?v=90">
+<link rel="stylesheet" href="extras.css?v=90">
 </head>
-<body><p>Esta página se movió: <a href="/#/post/osint">BitBastion CTF — OSINT | b4rp</a></p></body>
+<body>
+<canvas id="fondo" aria-hidden="true"></canvas>
+<div id="progreso" aria-hidden="true"></div>
+<header class="barra-sup"><div>
+  <a class="logo" href="#/"><i class="logo-ico" aria-hidden="true"><svg viewBox="0 0 48 48" width="38" height="38"><path fill="#2b2b31" stroke="var(--texto)" stroke-width="1.8" stroke-linejoin="round" d="M24 2C11.5 2 5.5 12.5 5.5 25c0 5 .5 8-2.5 13.5C8.5 44 15 46 24 46s15.5-2 21-7.5C42 33 42.5 30 42.5 25 42.5 12.5 36.5 2 24 2Z"/><path fill="#0b0b0d" d="M24 5.5C14 5.5 9 13.5 9 23.5c0 9 5.5 20 15 20s15-11 15-20c0-10-5-18-15-18Z"/><path fill="#e31e24" d="M24 7.5C15.5 7.5 11 14 11 22.5c0 5.5 1.4 9.8 4.3 13.2 2.6 3 5 5.8 8.7 5.8s6.1-2.8 8.7-5.8C35.6 32.3 37 28 37 22.5 37 14 32.5 7.5 24 7.5Z"/><path fill="#120203" d="M23.3 29.2C21 24.6 15.7 23.4 11.7 17c-1.7 5.8-.9 13 3.8 17.2 3.3-.6 6.4-2.2 7.8-5Z"/><path class="mirada" fill="#fff" d="M20.7 28.6c-1.7-2.7-5.2-3.9-7.3-7-.8 2.7-.3 7.6 2.7 10 1.9.2 4.3-.9 4.6-3Z"/><g transform="translate(48 0) scale(-1 1)"><path fill="#120203" d="M23.3 29.2C21 24.6 15.7 23.4 11.7 17c-1.7 5.8-.9 13 3.8 17.2 3.3-.6 6.4-2.2 7.8-5Z"/><path class="mirada" fill="#fff" d="M20.7 28.6c-1.7-2.7-5.2-3.9-7.3-7-.8 2.7-.3 7.6 2.7 10 1.9.2 4.3-.9 4.6-3Z"/></g></svg></i>b4rp</a>
+  <button id="menu" type="button" data-ia="menu" aria-label="Menú" aria-expanded="false"><i data-icono="menu"></i></button>
+  <nav id="nav"><a href="#/blog" data-i="nav.blog">Writeups</a><a href="#/proyectos" data-i="nav.proyectos">Proyectos</a><a href="#/about" data-i="nav.about">About</a></nav>
+  <button id="buscador" type="button" data-ia="buscar todo" aria-label="Buscar en todo el sitio" aria-haspopup="dialog"><i data-icono="lupa"></i><kbd>Ctrl K</kbd></button>
+  <button id="idioma" type="button" data-ia="idioma" aria-label="Cambiar idioma"><b data-l="es">ES</b><b data-l="en">EN</b></button>
+  <button id="tema" type="button" role="switch" data-ia="tema" aria-label="Cambiar tema" aria-checked="true"></button>
+</div></header>
+
+<div id="vista"><main class="pagina lectura"><div class="texto"><h1>BitBastion CTF — OSINT</h1><p class="entrada">Writeup técnico de la categoría OSINT del CTF BitBastion: pivotar entre perfiles de un volcado offline, geolocalizar una foto por búsqueda inversa y detalles arquitectónicos, delatar al autor real por EXIF y resolver coartadas con husos horarios.</p><div class="cuerpo"><blockquote class="prompt-info">
+  <p>Writeups de la categoría <strong>OSINT</strong> del <strong>CTF de BitBastion</strong>. OSINT (inteligencia de fuentes
+abiertas) es correlacionar datos públicos hasta que apuntan a algo concreto. Todas las
+personas y redes sociales de estos retos son <strong>inventadas</strong> para el CTF; lo que se entrena
+es el <em>método</em>: pivotar entre identidades, geolocalizar por detalles, leer metadatos y
+razonar con husos horarios.</p>
+</blockquote>
+
+<blockquote class="prompt-tip">
+  <p>Los archivos de estos retos están en el repositorio público
+<a target="_blank" rel="noopener" href="https://github.com/b4rp/bitbastionctf"><code>b4rp/bitbastionctf</code></a>, carpeta
+<code>ediciones/2026-2/osint/</code>. Clónalo para levantarlos en tu propia máquina y resolverlos tú mismo
+(sin flags ni soluciones: esas están aquí, en el writeup).</p>
+</blockquote>
+
+<h2 id="s-índice">Índice</h2>
+
+<div class="tabla"><table>
+  <thead>
+    <tr>
+      <th style="text-align: left">#</th>
+      <th style="text-align: left">Reto</th>
+      <th style="text-align: left">Dificultad</th>
+      <th style="text-align: left">Puntos</th>
+      <th style="text-align: left">Técnica</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: left">01</td>
+      <td style="text-align: left">El rastro de @n0ctav3la</td>
+      <td style="text-align: left">Medium</td>
+      <td style="text-align: left">100</td>
+      <td style="text-align: left">Pivoting entre perfiles</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">02</td>
+      <td style="text-align: left">¿Dónde estoy?</td>
+      <td style="text-align: left">Hard</td>
+      <td style="text-align: left">150</td>
+      <td style="text-align: left">Geolocalización de imagen</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">03</td>
+      <td style="text-align: left">Créditos de la foto</td>
+      <td style="text-align: left">Easy</td>
+      <td style="text-align: left">50</td>
+      <td style="text-align: left">EXIF (autor real)</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">04</td>
+      <td style="text-align: left">Coartadas con husos horarios</td>
+      <td style="text-align: left">Hard</td>
+      <td style="text-align: left">150</td>
+      <td style="text-align: left">Conversión de zonas horarias</td>
+    </tr>
+  </tbody>
+</table></div>
+
+<hr />
+
+<h2 id="s-01--el-rastro-de-n0ctav3la-100-pts">01 — El rastro de @n0ctav3la (100 pts)</h2>
+
+<blockquote>
+  <p><em>Una cuenta de la red Pío presumió haber filtrado el examen. Tenemos una captura y un
+volcado offline de los sitios donde se mueve la gente del curso.</em></p>
+</blockquote>
+
+<p>Formato pedido: <code>BitBastion{usuario-en-CodeNido_nombre-de-su-mascota_año-en-que-llegó}</code>.
+Archivos: <code>publicacion.png</code> (la captura) y <code>fuentes.zip</code> (un volcado de tres sitios ficticios:
+ForoBits, CodeNido y PegaTexto).</p>
+
+<h3 id="s-el-método-pivoting">El método: pivoting</h3>
+
+<p>OSINT real es <strong>saltar de una identidad a otra</strong> siguiendo los datos que cada perfil deja al
+descubierto. La cadena aquí:</p>
+
+<ol>
+  <li>La captura muestra el nick <strong><code>n0ctav3la</code></strong>. Lo busco en el volcado.</li>
+  <li>Su perfil en <strong>ForoBits</strong> enlaza a su cuenta de <strong>CodeNido</strong> (el usuario es distinto:
+<code>ovela</code>).</li>
+  <li>El perfil de CodeNido dice <em>“Dedicado a Mostaza”</em> → la mascota.</li>
+  <li>En los hilos del foro, un post suyo cuenta cuándo <em>“llegó a casa”</em> la mascota → el año
+(2021).</li>
+</ol>
+
+<h3 id="s-a-mano">A mano</h3>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>unzip fuentes.zip
+<span class="nb">cd </span>fuentes
+
+<span class="c"># Abrir index.html en el navegador y navegar los perfiles, o rastrear por grep:</span>
+<span class="nb">grep</span> <span class="nt">-ri</span> <span class="s2">"codenido"</span> forobits/usuarios/n0ctav3la.html   <span class="c"># salto a CodeNido</span>
+<span class="nb">grep</span> <span class="nt">-ri</span> <span class="s2">"dedicado a"</span> codenido/ovela/index.html         <span class="c"># mascota</span>
+<span class="nb">grep</span> <span class="nt">-rniE</span> <span class="s2">"llegó a casa.*20[0-9]{2}"</span> forobits/          <span class="c"># año</span>
+</code></pre></div></div>
+
+<h3 id="s-automatizado-siguiendo-la-misma-cadena">Automatizado (siguiendo la misma cadena)</h3>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="sh">"""</span><span class="s">Sigue el rastro: ForoBits → CodeNido → mascota → año.</span><span class="sh">"""</span>
+<span class="kn">import</span> <span class="n">re</span>
+<span class="kn">import</span> <span class="n">zipfile</span>
+
+<span class="n">z</span> <span class="o">=</span> <span class="n">zipfile</span><span class="p">.</span><span class="nc">ZipFile</span><span class="p">(</span><span class="sh">"</span><span class="s">fuentes.zip</span><span class="sh">"</span><span class="p">)</span>
+<span class="k">def</span> <span class="nf">leer</span><span class="p">(</span><span class="n">nombre</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">z</span><span class="p">.</span><span class="nf">read</span><span class="p">(</span><span class="sh">"</span><span class="s">fuentes/</span><span class="sh">"</span> <span class="o">+</span> <span class="n">nombre</span><span class="p">).</span><span class="nf">decode</span><span class="p">(</span><span class="sh">"</span><span class="s">utf-8</span><span class="sh">"</span><span class="p">)</span>
+
+<span class="c1"># 1) Perfil del nick de la captura -&gt; usuario de CodeNido.
+</span><span class="n">perfil</span> <span class="o">=</span> <span class="nf">leer</span><span class="p">(</span><span class="sh">"</span><span class="s">forobits/usuarios/n0ctav3la.html</span><span class="sh">"</span><span class="p">)</span>
+<span class="n">usuario</span> <span class="o">=</span> <span class="n">re</span><span class="p">.</span><span class="nf">search</span><span class="p">(</span><span class="sa">r</span><span class="sh">"</span><span class="s">codenido/(\w+)/index\.html</span><span class="sh">"</span><span class="p">,</span> <span class="n">perfil</span><span class="p">).</span><span class="nf">group</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>   <span class="c1"># ovela
+</span>
+<span class="c1"># 2) Perfil de CodeNido -&gt; mascota.
+</span><span class="n">mascota</span> <span class="o">=</span> <span class="n">re</span><span class="p">.</span><span class="nf">search</span><span class="p">(</span><span class="sa">r</span><span class="sh">"</span><span class="s">Dedicado a (\w+)</span><span class="sh">"</span><span class="p">,</span> <span class="nf">leer</span><span class="p">(</span><span class="sa">f</span><span class="sh">"</span><span class="s">codenido/</span><span class="si">{</span><span class="n">usuario</span><span class="si">}</span><span class="s">/index.html</span><span class="sh">"</span><span class="p">)).</span><span class="nf">group</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+
+<span class="c1"># 3) Año en que "llegó a casa" la mascota, en los hilos donde postea n0ctav3la.
+</span><span class="n">anio</span> <span class="o">=</span> <span class="bp">None</span>
+<span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">z</span><span class="p">.</span><span class="nf">namelist</span><span class="p">():</span>
+    <span class="k">if</span> <span class="n">re</span><span class="p">.</span><span class="nf">fullmatch</span><span class="p">(</span><span class="sa">r</span><span class="sh">"</span><span class="s">fuentes/forobits/hilo-\d+\.html</span><span class="sh">"</span><span class="p">,</span> <span class="n">n</span><span class="p">):</span>
+        <span class="n">html</span> <span class="o">=</span> <span class="n">z</span><span class="p">.</span><span class="nf">read</span><span class="p">(</span><span class="n">n</span><span class="p">).</span><span class="nf">decode</span><span class="p">(</span><span class="sh">"</span><span class="s">utf-8</span><span class="sh">"</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">post</span> <span class="ow">in</span> <span class="n">re</span><span class="p">.</span><span class="nf">findall</span><span class="p">(</span><span class="sa">r</span><span class="sh">'</span><span class="s">href=</span><span class="sh">"</span><span class="s">usuarios/n0ctav3la\.html</span><span class="sh">"</span><span class="s">&gt;.*?&lt;p&gt;(.*?)&lt;/p&gt;</span><span class="sh">'</span><span class="p">,</span> <span class="n">html</span><span class="p">,</span> <span class="n">re</span><span class="p">.</span><span class="n">S</span><span class="p">):</span>
+            <span class="n">m</span> <span class="o">=</span> <span class="n">re</span><span class="p">.</span><span class="nf">search</span><span class="p">(</span><span class="sa">r</span><span class="sh">"</span><span class="s">llegó a casa.*?(\d{4})</span><span class="sh">"</span><span class="p">,</span> <span class="n">post</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">m</span><span class="p">:</span>
+                <span class="n">anio</span> <span class="o">=</span> <span class="n">m</span><span class="p">.</span><span class="nf">group</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+
+<span class="nf">print</span><span class="p">(</span><span class="sh">"</span><span class="s">BitBastion{</span><span class="sh">"</span> <span class="o">+</span> <span class="sa">f</span><span class="sh">"</span><span class="si">{</span><span class="n">usuario</span><span class="si">}</span><span class="s">_</span><span class="si">{</span><span class="n">mascota</span><span class="si">}</span><span class="s">_</span><span class="si">{</span><span class="n">anio</span><span class="si">}</span><span class="sh">"</span><span class="p">.</span><span class="nf">lower</span><span class="p">()</span> <span class="o">+</span> <span class="sh">"</span><span class="s">}</span><span class="sh">"</span><span class="p">)</span>
+</code></pre></div></div>
+
+<h3 id="s-flag">Flag</h3>
+
+<pre><code class="language-text">BitBastion{ovela_mostaza_2021}
+</code></pre>
+
+<blockquote class="prompt-warning">
+  <p>Trampas del reto (¡realistas!): hay perfiles <strong>parecidos</strong> (<code>noctavela_</code>, <code>pixelmauro</code>) para
+despistar, y un anónimo pegó una “flag gratis” en PegaTexto. Lección OSINT: <strong>no te quedes
+con el primer resultado parecido</strong>; verifica que es la misma persona.</p>
+</blockquote>
+
+<hr />
+
+<h2 id="s-02--dónde-estoy-150-pts">02 — ¿Dónde estoy? (150 pts)</h2>
+
+<blockquote>
+  <p><em>Un integrante mandó esta foto con un “adivinen dónde estoy”. La foto no tiene metadatos
+(ya lo revisamos): fíjate en lo que se ve.</em></p>
+</blockquote>
+
+<p>Formato: el nombre del lugar, en minúsculas, sin tildes, con guiones bajos. Como no hay EXIF,
+es <strong>geolocalización pura por imagen</strong> (GEOINT).</p>
+
+<h3 id="s-el-método">El método</h3>
+
+<ol>
+  <li><strong>Búsqueda inversa de imagen.</strong> Subir la foto a Google Lens, Bing Visual Search y, sobre
+todo, <strong>Yandex</strong> (el mejor para edificios y paisajes). Yandex suele devolver fotos del
+mismo monumento.</li>
+  <li><strong>Leer la arquitectura.</strong> La iglesia tiene cúpula central y dos torres, estilo
+románico-bizantino: <em>parece</em> el <strong>Sacré-Cœur de París</strong>. Esa es la pista falsa — la propia
+pista del reto avisa: <em>“No estoy en Europa, aunque lo parezca.”</em></li>
+  <li><strong>Detalles del entorno.</strong> La vegetación, el tipo de palmeras, los autos, la señalética y
+el cielo no encajan con París. La segunda pista cierra el cerco: <em>“Santiago centro, frente
+a un parque que lleva el nombre de un apellido”</em> → el <strong>Parque Almagro</strong>, en Santiago de
+Chile.</li>
+  <li>El edificio es la <strong>Iglesia (Basílica) de los Sacramentinos</strong>, una réplica libre del
+Sacré-Cœur. Confirmado cruzando el nombre del parque con el mapa.</li>
+</ol>
+
+<pre><code class="language-text">Foto -&gt; búsqueda inversa (Yandex/Lens) -&gt; "parece Sacré-Cœur"
+     -&gt; pista: no es Europa + Parque Almagro, Santiago
+     -&gt; Iglesia de los Sacramentinos (réplica del Sacré-Cœur)
+</code></pre>
+
+<h3 id="s-flag-1">Flag</h3>
+
+<pre><code class="language-text">BitBastion{iglesia_de_los_sacramentinos}
+</code></pre>
+
+<p>Se aceptan varias formas del nombre: <code>basilica_de_los_sacramentinos</code>,
+<code>basilica_del_santisimo_sacramento</code>, <code>los_sacramentinos</code>, <code>sacramentinos</code>, etc.</p>
+
+<blockquote class="prompt-tip">
+  <p>La trampa cognitiva está bien puesta: todo grita “París”, pero un edificio famoso puede
+tener <strong>réplicas</strong> en otros continentes. En geolocalización, el parecido no es prueba;
+busca el detalle que <em>no encaja</em> y síguelo.</p>
+</blockquote>
+
+<hr />
+
+<h2 id="s-03--créditos-de-la-foto-50-pts">03 — Créditos de la foto (50 pts)</h2>
+
+<blockquote>
+  <p><em>@camila.codea publicó esta foto, pero algo no cuadra con su estilo. Averigua quién la tomó
+de verdad.</em></p>
+</blockquote>
+
+<p>Archivos: <code>publicacion.jpg</code> y <code>fuentes.zip</code> (perfiles de la red). La clave: una foto arrastra
+metadatos <strong>EXIF</strong>, y entre ellos el campo <strong>Artist</strong> (autor), que delata quién disparó la
+cámara aunque otra persona la publique.</p>
+
+<h3 id="s-paso-1--leer-el-exif">Paso 1 — leer el EXIF</h3>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>exiftool publicacion.jpg
+<span class="c"># ... Artist : &lt;handle_del_autor_real&gt; ...</span>
+
+<span class="c"># O solo el campo que interesa:</span>
+exiftool <span class="nt">-Artist</span> publicacion.jpg
+</code></pre></div></div>
+
+<p>En Windows, sin exiftool: <em>clic derecho → Propiedades → Detalles → Autores</em>.</p>
+
+<h3 id="s-paso-2--cruzar-con-los-perfiles">Paso 2 — cruzar con los perfiles</h3>
+
+<p>Ese <code>Artist</code> es el handle de otro perfil del volcado. Abriendo su página (<code>&lt;autor&gt;.html</code>)
+aparece la flag:</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kn">import</span> <span class="n">re</span>
+<span class="kn">import</span> <span class="n">zipfile</span>
+
+<span class="kn">import</span> <span class="n">piexif</span>
+
+<span class="c1"># 1) Leer el autor real del EXIF (campo Artist del IFD principal).
+</span><span class="n">exif</span> <span class="o">=</span> <span class="n">piexif</span><span class="p">.</span><span class="nf">load</span><span class="p">(</span><span class="sh">"</span><span class="s">publicacion.jpg</span><span class="sh">"</span><span class="p">)</span>
+<span class="n">autor</span> <span class="o">=</span> <span class="n">exif</span><span class="p">[</span><span class="sh">"</span><span class="s">0th</span><span class="sh">"</span><span class="p">][</span><span class="n">piexif</span><span class="p">.</span><span class="n">ImageIFD</span><span class="p">.</span><span class="n">Artist</span><span class="p">].</span><span class="nf">decode</span><span class="p">()</span>
+
+<span class="c1"># 2) Abrir el perfil de ese autor dentro del volcado y extraer la flag.
+</span><span class="k">with</span> <span class="n">zipfile</span><span class="p">.</span><span class="nc">ZipFile</span><span class="p">(</span><span class="sh">"</span><span class="s">fuentes.zip</span><span class="sh">"</span><span class="p">)</span> <span class="k">as</span> <span class="n">z</span><span class="p">:</span>
+    <span class="n">html</span> <span class="o">=</span> <span class="n">z</span><span class="p">.</span><span class="nf">read</span><span class="p">(</span><span class="sa">f</span><span class="sh">"</span><span class="si">{</span><span class="n">autor</span><span class="si">}</span><span class="s">.html</span><span class="sh">"</span><span class="p">).</span><span class="nf">decode</span><span class="p">()</span>
+<span class="nf">print</span><span class="p">(</span><span class="n">re</span><span class="p">.</span><span class="nf">search</span><span class="p">(</span><span class="sa">r</span><span class="sh">"</span><span class="s">&lt;code&gt;(.*?)&lt;/code&gt;</span><span class="sh">"</span><span class="p">,</span> <span class="n">html</span><span class="p">).</span><span class="nf">group</span><span class="p">(</span><span class="mi">1</span><span class="p">))</span>
+</code></pre></div></div>
+
+<h3 id="s-flag-2">Flag</h3>
+
+<pre><code class="language-text">BitBastion{3x1f_s13mpr3_d3j4_huell4}
+</code></pre>
+
+<blockquote class="prompt-warning">
+  <p>Enlaza con el reto <em>Metadatos</em> de Stego: el EXIF filtra autor, cámara, a veces GPS. Fotógrafos
+y periodistas han sido desanonimizados así. <code>exiftool -all=</code> antes de publicar.</p>
+</blockquote>
+
+<hr />
+
+<h2 id="s-04--coartadas-con-husos-horarios-150-pts">04 — Coartadas con husos horarios (150 pts)</h2>
+
+<blockquote>
+  <p><em>El examen se filtró en un post. Tres sospechosos mandaron su “última conexión”, cada uno en
+un huso horario distinto. Solo una seguía conectada en el instante del post.</em></p>
+</blockquote>
+
+<p>Formato: <code>BitBastion{usuario_s1gu3_c0n3ct4d0}</code>. El reto se resuelve con aritmética de
+zonas horarias: llevar todo a <strong>UTC</strong> y comparar.</p>
+
+<h3 id="s-los-datos">Los datos</h3>
+
+<p>El post se publicó el <strong>10/11 a las 20:32 en UTC+1</strong>. Normalizando a UTC:</p>
+
+<p class="formula">20:32 UTC+1 → 19:32 UTC (10/11)</p>
+<p>Las tres coartadas (“última desconexión”):</p>
+
+<div class="tabla"><table>
+  <thead>
+    <tr>
+      <th style="text-align: left">Usuario</th>
+      <th style="text-align: left">Huso</th>
+      <th style="text-align: left">Hora local</th>
+      <th style="text-align: left">→ En UTC</th>
+      <th style="text-align: left">¿Después de las 19:32 UTC?</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: left"><code>la_kathe</code></td>
+      <td style="text-align: left">UTC−5</td>
+      <td style="text-align: left">10/11 13:00</td>
+      <td style="text-align: left">10/11 <strong>18:00</strong></td>
+      <td style="text-align: left">No (desconectada antes)</td>
+    </tr>
+    <tr>
+      <td style="text-align: left"><code>byte_roberto</code></td>
+      <td style="text-align: left">UTC+1</td>
+      <td style="text-align: left">10/11 20:00</td>
+      <td style="text-align: left">10/11 <strong>19:00</strong></td>
+      <td style="text-align: left">No (por 32 minutos)</td>
+    </tr>
+    <tr>
+      <td style="text-align: left"><code>pixelmauro</code></td>
+      <td style="text-align: left">UTC+9</td>
+      <td style="text-align: left"><strong>11/11</strong> 05:00</td>
+      <td style="text-align: left">10/11 <strong>20:00</strong></td>
+      <td style="text-align: left"><strong>Sí → seguía conectado</strong></td>
+    </tr>
+  </tbody>
+</table></div>
+
+<p>El truco está en <code>pixelmauro</code>: dijo que se desconectó <em>al día siguiente</em> (11/11) a las 05:00
+hora de Tokio. Restando 9 horas, eso es el 10/11 a las 20:00 UTC — <strong>después</strong> del post. Las
+otras dos se habían desconectado antes.</p>
+
+<h3 id="s-comprobación-con-código">Comprobación con código</h3>
+
+<p>Nada de restar a ojo: con <code>datetime</code> y zonas horarias el cálculo es a prueba de errores.</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kn">import</span> <span class="n">datetime</span> <span class="k">as</span> <span class="n">dt</span>
+
+<span class="k">def</span> <span class="nf">a_utc</span><span class="p">(</span><span class="n">fecha</span><span class="p">,</span> <span class="n">hora</span><span class="p">,</span> <span class="n">offset_horas</span><span class="p">):</span>
+    <span class="n">tz</span> <span class="o">=</span> <span class="n">dt</span><span class="p">.</span><span class="nf">timezone</span><span class="p">(</span><span class="n">dt</span><span class="p">.</span><span class="nf">timedelta</span><span class="p">(</span><span class="n">hours</span><span class="o">=</span><span class="n">offset_horas</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">dt</span><span class="p">.</span><span class="n">datetime</span><span class="p">.</span><span class="nf">combine</span><span class="p">(</span><span class="n">fecha</span><span class="p">,</span> <span class="n">hora</span><span class="p">,</span> <span class="n">tzinfo</span><span class="o">=</span><span class="n">tz</span><span class="p">).</span><span class="nf">astimezone</span><span class="p">(</span><span class="n">dt</span><span class="p">.</span><span class="n">timezone</span><span class="p">.</span><span class="n">utc</span><span class="p">)</span>
+
+<span class="c1"># El post: 10/11 20:32 en UTC+1.
+</span><span class="n">post</span> <span class="o">=</span> <span class="nf">a_utc</span><span class="p">(</span><span class="n">dt</span><span class="p">.</span><span class="nf">date</span><span class="p">(</span><span class="mi">2026</span><span class="p">,</span> <span class="mi">11</span><span class="p">,</span> <span class="mi">10</span><span class="p">),</span> <span class="n">dt</span><span class="p">.</span><span class="nf">time</span><span class="p">(</span><span class="mi">20</span><span class="p">,</span> <span class="mi">32</span><span class="p">),</span> <span class="o">+</span><span class="mi">1</span><span class="p">)</span>
+
+<span class="n">sospechosos</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="p">(</span><span class="sh">"</span><span class="s">la_kathe</span><span class="sh">"</span><span class="p">,</span>     <span class="n">dt</span><span class="p">.</span><span class="nf">date</span><span class="p">(</span><span class="mi">2026</span><span class="p">,</span> <span class="mi">11</span><span class="p">,</span> <span class="mi">10</span><span class="p">),</span> <span class="n">dt</span><span class="p">.</span><span class="nf">time</span><span class="p">(</span><span class="mi">13</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="o">-</span><span class="mi">5</span><span class="p">),</span>
+    <span class="p">(</span><span class="sh">"</span><span class="s">byte_roberto</span><span class="sh">"</span><span class="p">,</span> <span class="n">dt</span><span class="p">.</span><span class="nf">date</span><span class="p">(</span><span class="mi">2026</span><span class="p">,</span> <span class="mi">11</span><span class="p">,</span> <span class="mi">10</span><span class="p">),</span> <span class="n">dt</span><span class="p">.</span><span class="nf">time</span><span class="p">(</span><span class="mi">20</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="o">+</span><span class="mi">1</span><span class="p">),</span>
+    <span class="p">(</span><span class="sh">"</span><span class="s">pixelmauro</span><span class="sh">"</span><span class="p">,</span>   <span class="n">dt</span><span class="p">.</span><span class="nf">date</span><span class="p">(</span><span class="mi">2026</span><span class="p">,</span> <span class="mi">11</span><span class="p">,</span> <span class="mi">11</span><span class="p">),</span> <span class="n">dt</span><span class="p">.</span><span class="nf">time</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span>  <span class="o">+</span><span class="mi">9</span><span class="p">),</span>   <span class="c1"># ¡día siguiente!
+</span><span class="p">]</span>
+
+<span class="k">for</span> <span class="n">usuario</span><span class="p">,</span> <span class="n">fecha</span><span class="p">,</span> <span class="n">hora</span><span class="p">,</span> <span class="n">offset</span> <span class="ow">in</span> <span class="n">sospechosos</span><span class="p">:</span>
+    <span class="n">desconexion</span> <span class="o">=</span> <span class="nf">a_utc</span><span class="p">(</span><span class="n">fecha</span><span class="p">,</span> <span class="n">hora</span><span class="p">,</span> <span class="n">offset</span><span class="p">)</span>
+    <span class="n">seguia</span> <span class="o">=</span> <span class="n">desconexion</span> <span class="o">&gt;</span> <span class="n">post</span>
+    <span class="k">if</span> <span class="n">seguia</span><span class="p">:</span>
+        <span class="n">estado</span> <span class="o">=</span> <span class="sh">"</span><span class="s">SEGUÍA CONECTADO</span><span class="sh">"</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">estado</span> <span class="o">=</span> <span class="sh">"</span><span class="s">ya se había ido</span><span class="sh">"</span>
+    <span class="nf">print</span><span class="p">(</span><span class="sa">f</span><span class="sh">"</span><span class="si">{</span><span class="n">usuario</span><span class="si">:</span><span class="mi">14</span><span class="si">}</span><span class="s"> desconexión </span><span class="si">{</span><span class="n">desconexion</span><span class="si">:</span><span class="o">%</span><span class="n">d</span><span class="o">/%</span><span class="n">m</span> <span class="o">%</span><span class="n">H</span><span class="si">:</span><span class="o">%</span><span class="n">M</span><span class="si">}</span><span class="s"> UTC  </span><span class="si">{</span><span class="n">estado</span><span class="si">}</span><span class="sh">"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">seguia</span><span class="p">:</span>
+        <span class="nf">print</span><span class="p">(</span><span class="sh">"</span><span class="s">BitBastion{</span><span class="sh">"</span> <span class="o">+</span> <span class="n">usuario</span> <span class="o">+</span> <span class="sh">"</span><span class="s">_s1gu3_c0n3ct4d0}</span><span class="sh">"</span><span class="p">)</span>
+</code></pre></div></div>
+
+<p>Salida del script:</p>
+
+<pre><code class="language-text">la_kathe       desconexión 10/11 18:00 UTC  ya se había ido
+byte_roberto   desconexión 10/11 19:00 UTC  ya se había ido
+pixelmauro     desconexión 10/11 20:00 UTC  SEGUÍA CONECTADO
+BitBastion{pixelmauro_s1gu3_c0n3ct4d0}
+</code></pre>
+
+<h3 id="s-flag-3">Flag</h3>
+
+<pre><code class="language-text">BitBastion{pixelmauro_s1gu3_c0n3ct4d0}
+</code></pre>
+
+<blockquote class="prompt-tip">
+  <p>La pista decisiva es <em>“cuidado con quien dice que se desconectó al día siguiente: eso cambia
+la fecha, no solo la hora”</em>. Es un error clásico al correlacionar logs entre husos: olvidar
+que cruzar medianoche cambia el día.</p>
+</blockquote>
+
+<hr />
+
+<h2 id="s-cierre-de-la-categoría">Cierre de la categoría</h2>
+
+<p>OSINT entrena el músculo de <strong>correlacionar fuentes públicas</strong>:</p>
+
+<ul>
+  <li><strong>El rastro de @n0ctav3la</strong> — pivoting: saltar de red en red siguiendo los datos que cada
+perfil expone, sin caer en los homónimos de despiste.</li>
+  <li><strong>¿Dónde estoy?</strong> — geolocalización: búsqueda inversa + leer la arquitectura y el entorno,
+resistiendo la pista falsa del parecido.</li>
+  <li><strong>Créditos de la foto</strong> — el EXIF delata al autor real.</li>
+  <li><strong>Coartadas con husos horarios</strong> — normalizar a UTC antes de comparar, y vigilar el cambio
+de fecha al cruzar medianoche.</li>
+</ul>
+
+<p>El hilo común: <strong>un solo dato rara vez basta; la verdad aparece al cruzar varios</strong>.</p>
+
+<p>Más writeups de este CTF: <a href="#/blog">la categoría BitBastion</a>.</p>
+</div></div></main></div>
+<footer>
+  <p class="frase"><span>hack</span>, <span>learn</span>, <span>write it down</span>, <span>repeat</span></p>
+  <p class="pie"><a href="#/blog" data-i="nav.blog">Writeups</a><a href="#/proyectos" data-i="nav.proyectos">Proyectos</a><a href="#/about" data-i="nav.about">About</a><button type="button" data-abre="juego" data-i="j.titulo">Caza de bugs</button><button type="button" data-abre="atajos" data-i="atajos">Atajos</button><a href="https://github.com/b4rp">GitHub</a><a href="feed.xml">RSS</a></p>
+  <p>© b4rp</p>
+</footer>
+<button id="subir" type="button" data-ia="subir" aria-label="Subir" hidden><i data-icono="subir"></i></button>
+<canvas id="transicion" aria-hidden="true"></canvas>
+<canvas id="capa" aria-hidden="true" hidden></canvas>
+
+<script src="datos.js?v=90"></script>
+<script src="contenido/osint.js"></script>
+<script src="iconos.js?v=90"></script>
+<script src="idioma.js?v=90"></script>
+<script src="letras.js?v=90"></script>
+<script src="arana.js?v=90"></script>
+<script src="tema.js?v=90"></script>
+<script src="zeus-dibujo.js?v=90"></script>
+<script src="trazos.js?v=90"></script>
+<script src="formas.js?v=90"></script>
+<script src="figuras.js?v=90"></script>
+<script src="hilo.js?v=90"></script>
+<script src="paginas.js?v=90"></script>
+<script src="extras.js?v=90"></script>
+<script src="lectura.js?v=90"></script>
+<script src="taller.js?v=90"></script>
+<script src="juego.js?v=90"></script>
+<script src="app.js?v=90"></script>
+<script src="mano.js?v=90"></script>
+<script src="mascota.js?v=90"></script>
+<script src="fondo.js?v=90"></script>
+
+</body>
 </html>

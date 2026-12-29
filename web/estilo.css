@@ -60,10 +60,11 @@ body.leyendo:has(.pagina) #fondo{opacity:.7;-webkit-mask-image:linear-gradient(9
 /* los textos cambian de color de golpe: el efecto ya hace la transición */
 .cambiando :is(body,#vista *,#nav a,#idioma b,footer *,#subir){transition:none!important}
 ::view-transition{pointer-events:none}
-::view-transition-old(*),::view-transition-new(*),::view-transition-group(*){animation:none;mix-blend-mode:normal}
+.cambiando::view-transition-old(*),.cambiando::view-transition-new(*),.cambiando::view-transition-group(*){animation:none;mix-blend-mode:normal}
 
 /* ---------- portada: texto a la izquierda, Spider-Man hacker a la derecha ---------- */
 #inicio{position:relative;height:100vh;height:100svh;min-height:540px;overflow:hidden}
+#vista{min-height:100vh}   /* el pie queda abajo también mientras carga */
 .en-inicio footer{display:none}   /* el inicio cabe en una pantalla: no hay nada que deslizar */
 #retrato{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;-webkit-mask-image:linear-gradient(#000 93%,#0000);mask-image:linear-gradient(#000 93%,#0000)}
 .portada{position:absolute;inset:0;z-index:1;max-width:var(--ancho);margin:0 auto;padding:70px 20px 90px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;pointer-events:none}
@@ -126,24 +127,24 @@ h2{font:700 24px/1.3 var(--titulo);margin-bottom:16px}
 .ir+.ir{margin-top:8px}
 .ir:hover{text-decoration:underline;text-underline-offset:4px}
 
-/* ---------- páginas anchas: writeups, proyectos y about. Se alinean con el logo; a la derecha queda el sitio de Zeus ---------- */
+/* ---------- páginas anchas: writeups, proyectos y about ----------
+   La cabecera y el contenido miden lo mismo (--ancho) y van centrados. Desde 1100 px dejan libres 165 px a cada lado: ahí están Zeus y su camita */
+@media(min-width:1100px){:root{--ancho:min(1200px,calc(100vw - 330px))}body.en-inicio{--ancho:1200px}}   /* el inicio usa todo el ancho: ahí él se sienta junto a la figura */
 main.ancha{max-width:var(--ancho);padding-left:20px;padding-right:20px}
-.ancha>*{max-width:945px}
-@media(min-width:1560px){.ancha>*{max-width:none}}   /* aquí la camita de Zeus queda fuera de la columna */
 .ancha p{text-wrap:pretty}
 .pagina.ancha h1{margin:0 0 6px;font-size:clamp(40px,6vw,64px);letter-spacing:-.035em}
 .ancha .grande{font-size:19px;line-height:1.65}
 .ancha .medio{max-width:760px}
 /* las telarañas quedan a los lados y casi se apagan detrás del texto */
-body:has(.pagina.ancha) #fondo{-webkit-mask-image:linear-gradient(90deg,#000 3%,#0002 9% 74%,#000 90%);mask-image:linear-gradient(90deg,#000 3%,#0002 9% 74%,#000 90%)}
+body:has(.pagina.ancha) #fondo{--lado:calc(50% - var(--ancho)/2);--m:linear-gradient(90deg,#000 calc(var(--lado) - 90px),#0002 var(--lado) calc(100% - var(--lado)),#000 calc(100% - var(--lado) + 90px));-webkit-mask-image:var(--m);mask-image:var(--m)}
 /* writeups: filtros, buscador, el más nuevo en grande y el muro */
-.herramientas{display:flex;gap:14px 24px;align-items:center;margin:22px 0 30px}
+.herramientas{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin:22px 0 30px}
 .filtros{display:flex;flex-wrap:wrap;gap:8px}
 .filtros button{padding:7px 15px;border:1px solid var(--linea-b4);border-radius:99px;font-size:13px;color:var(--suave);white-space:nowrap;transition:color .2s,border-color .2s}
 .filtros button:hover{color:var(--texto)}
 .filtros button[aria-pressed=true]{color:var(--acento);border-color:var(--acento)}
 .filtros i{font-style:normal;margin-left:3px}
-.herramientas #busca{flex:1;min-width:0;margin:0}
+.herramientas #busca{flex:1 1 200px;min-width:0;margin:0}
 .destacado{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:34px;align-items:center;margin-bottom:44px}
 .destacado[hidden]{display:none}
 .destacado .cuadro{grid-column:auto;margin:0}
@@ -189,8 +190,9 @@ body:has(.pagina.ancha) #fondo{-webkit-mask-image:linear-gradient(90deg,#000 3%,
 
 /* proyectos: el escudo vivo y la portada de noche y de día */
 .pieza{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:56px;align-items:center;padding:46px 0}
-.pieza+.pieza{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);border-top:1px solid var(--linea-b4)}
-.pieza+.pieza .foto{order:1}
+.pieza~.pieza{border-top:1px solid var(--linea-b4)}
+.pieza.vuelta{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr)}
+.pieza.vuelta .foto{order:1}
 .pagina .pieza h2{font-size:34px;letter-spacing:-.02em;margin:0 0 6px}
 .pieza p{font-size:16px;color:var(--suave)}
 .viva{position:relative;aspect-ratio:1/1;max-height:460px;width:100%}
@@ -236,7 +238,7 @@ body:has(.pagina.ancha) #fondo{-webkit-mask-image:linear-gradient(90deg,#000 3%,
 .acciones button{display:flex;gap:8px;align-items:center;color:var(--suave);font-size:13px}
 .acciones button:hover,.codigo button:hover{color:var(--acento)}
 /* texto alineado con el logo; índice a la derecha, alineado con el borde de la cabecera */
-main.lectura{max-width:var(--ancho);display:grid;grid-template-columns:minmax(0,720px) 240px;justify-content:space-between}
+main.lectura{max-width:var(--ancho);display:grid;grid-template-columns:minmax(0,720px) 240px;column-gap:36px;justify-content:space-between}
 .texto{grid-area:1/1}
 .cuerpo>h2{scroll-margin-top:80px}
 #indice{grid-area:1/2;position:sticky;top:110px;align-self:start;font-size:13px;line-height:1.4}
@@ -251,7 +253,7 @@ main.lectura{max-width:var(--ancho);display:grid;grid-template-columns:minmax(0,
 #indice button{display:block;width:100%;padding:5px 0 5px 16px;text-align:left;color:var(--suave);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .2s,transform .2s}
 #indice button:hover{color:var(--texto);transform:translateX(3px)}
 #indice button.on{color:var(--acento)}
-@media(min-width:1100px){#indice summary{pointer-events:none}}
+@media(min-width:1240px){#indice summary{pointer-events:none}}
 .ancla{margin-left:8px;opacity:0;transition:opacity .2s;color:var(--suave)}
 h2:hover .ancla,.ancla:focus-visible{opacity:1}
 .codigo{--acento:var(--acento-osc);margin:18px 0;border-left:2px solid var(--acento);background:var(--codigo);color:#e4e4e7}
@@ -310,7 +312,7 @@ footer a:hover{color:var(--acento)}
 @keyframes encender{0%,25%,100%{color:inherit}8%,17%{color:var(--acento)}}
 
 /* ---------- pantallas chicas ---------- */
-@media(max-width:1099px){
+@media(max-width:1239px){
   main.lectura{display:block;max-width:760px}
   .cuerpo>h2{scroll-margin-top:124px}
   #indice{top:57px;z-index:20;margin:0 -20px 26px;background:var(--fondo);border-bottom:1px solid var(--linea-b4)}
@@ -322,8 +324,8 @@ footer a:hover{color:var(--acento)}
   #indice .lista{position:absolute;top:100%;left:0;right:0;max-height:55vh;padding:8px 20px 12px;background:var(--fondo);border:0;border-bottom:1px solid var(--linea-b4);box-shadow:0 18px 30px #0005;-webkit-mask-image:none;mask-image:none}
   #indice .lista>i{left:20px}
 }
-/* entre 1100 y 1290 px el texto llega al borde: el rayo se pasa a la derecha */
-@media(min-width:1100px) and (max-width:1290px){body.leyendo #zrayo{left:auto;right:12px;bottom:62px}}
+@media(min-width:1100px) and (max-width:1239px){.muro{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1099px){footer{padding-bottom:215px}}   /* sitio para Zeus y su camita */
 @media(max-width:899px){
   /* la figura arriba, texto abajo; el hueco inferior es de Zeus y su camita */
   .portada{justify-content:flex-end;padding-bottom:calc(clamp(112px,21vh,184px) + 30px)}
@@ -334,15 +336,14 @@ footer a:hover{color:var(--acento)}
   .minis{width:min(440px,100%);gap:10px}
   .ultimo{padding:10px 14px 10px 10px}.ultimo>:is(img,canvas){width:64px;height:64px}
   .pasos{display:flex;bottom:calc(clamp(112px,21vh,184px) - 6px)}
-  .herramientas{flex-direction:column;align-items:stretch}
+  .herramientas{flex-flow:column;align-items:stretch}.herramientas #busca{flex:none}
   .destacado{grid-template-columns:minmax(0,1fr);gap:16px;margin-bottom:34px}
-  body:has(.pagina.ancha) #fondo{opacity:.25;-webkit-mask-image:none;mask-image:none}
+  body:has(.pagina) #fondo{opacity:.1;-webkit-mask-image:none;mask-image:none}
   .hilado{grid-template-columns:minmax(0,1fr);gap:10px;margin:36px 0}
-  .pieza,.pieza+.pieza{grid-template-columns:minmax(0,1fr);gap:26px;padding:32px 0}
-  .pieza+.pieza .foto{order:0}
+  .pieza,.pieza.vuelta{grid-template-columns:minmax(0,1fr);gap:26px;padding:32px 0}
+  .pieza.vuelta .foto{order:0}
   .viva{max-height:380px}
   .marca-pag{grid-template-columns:minmax(0,1fr) 190px;gap:20px}
-  footer{padding-bottom:215px}   /* sitio para Zeus y su camita */
   #retrato{-webkit-mask-image:linear-gradient(#000 48%,#0000 62%);mask-image:linear-gradient(#000 48%,#0000 62%)}
 }
 /* celular bajo: no caben las tapas ni la tarjeta, queda el enlace; la figura se desvanece antes de llegar al nombre */
@@ -510,7 +511,7 @@ body:has(#zeus.en-cama,#zanahoria.en-cama:not([hidden])) #cama-frente{display:bl
 #zeus.en-cama[data-estado="sentado"] :is(.cola,.sombra){display:none}   /* quedarían asomando por debajo */
 #zeus[data-estado="dormido"]{bottom:17px}
 #zanahoria.en-cama{bottom:40px;z-index:34}
-@media(max-width:900px){#cama,#cama-frente{right:auto;left:4px;bottom:46px;width:132px}#zeus[data-estado="dormido"]{bottom:56px}#zanahoria.en-cama{bottom:66px}}
+@media(max-width:900px){#cama,#cama-frente{right:auto;left:4px;bottom:46px;width:132px}#zeus[data-estado="dormido"]{bottom:56px}#zeus.en-cama[data-estado="sentado"]{bottom:60px}#zanahoria.en-cama{bottom:66px}}
 /* rayo de Zeus: menú fijo abajo a la izquierda */
 #zrayo{position:fixed;left:3px;bottom:12px;z-index:37;width:40px;height:40px;padding:8px;border-radius:50%;background:var(--fondo);border:1px solid var(--acento);color:var(--acento);cursor:pointer}
 #zrayo svg{display:block;width:100%;height:100%;pointer-events:none}
@@ -583,6 +584,15 @@ body.leyendo #zeus[data-estado] .sueno{display:none}
   #zeus{width:148px}#cama,#cama-frente{width:163px;right:66px}#zanahoria{width:40px}#zeus .sueno{width:198px}
   #zeus.en-cama[data-estado="sentado"]{bottom:19px}#zeus[data-estado="dormido"]{bottom:15px}#zanahoria.en-cama{bottom:34px}
 }
+/* portátiles: él y su camita caben en el margen derecho; el botón de subir se pasa al izquierdo, sobre el rayo */
+@media(min-width:1100px) and (max-width:1671px){#subir{right:auto;left:3px;bottom:62px}}
+@media(min-width:1100px) and (max-width:1671px) and (min-height:501px){
+  #zeus{width:136px}#cama,#cama-frente{width:150px;right:14px}#zanahoria{width:37px}#zeus .sueno{width:150px}
+  #zeus.en-cama[data-estado="sentado"]{bottom:17px}#zeus[data-estado="dormido"]{bottom:14px}#zanahoria.en-cama{bottom:31px}
+}
+/* sin márgenes (menos de 1100 px), fuera del inicio solo aparece al final, en el espacio que le guarda el pie: mascota.js */
+body.con-zeus :is(#zeus,#cama,#cama-frente,#zanahoria,#zrayo){transition:opacity .25s,visibility .25s}   /* recién cargada la página, sin fundido: no debe asomar */
+body.sin-sitio :is(#zeus,#cama,#cama-frente,#zanahoria,#zrayo){opacity:0;visibility:hidden;pointer-events:none}
 /* en computador la figura del inicio llega hasta abajo, sin desvanecerse; en pantallas bajas el texto termina antes de donde camina Zeus */
 @media(min-width:900px) and (min-height:501px){.en-inicio #retrato{-webkit-mask-image:none;mask-image:none}}
 @media(min-width:900px) and (min-height:501px) and (max-height:760px){.portada{padding:62px 20px 140px}.portada h1{font-size:min(15vh,11vw)}.lema{margin:8px 0 14px}.minis:not(.dos){width:min(390px,36vw)}}

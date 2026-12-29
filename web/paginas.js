@@ -3,6 +3,8 @@ const tecnicas = p => p.tags.filter(g => !/^(windows|linux)$/.test(g)).slice(0, 
 const corto = p => titulo(p).replace(/^BitBastion CTF — /, '').replace(/ — HTB Writeup$/, '');
 const retosDe = p => enIngles(p.id)?.retos || p.retos;
 const dato = p => p.retos.length ? t('n.retos', p.retos.length) : p.tags.includes('windows') ? 'Windows' : p.tags.includes('linux') ? 'Linux' : '';
+/* dificultad de Hack The Box, con su color (extras.css): verde, amarillo, rojo y un rojo más fuerte */
+const NIVELES = ['Easy', 'Medium', 'Hard', 'Insane'], placa = n => `<i class="dif ${n.toLowerCase()}">${n[0].toUpperCase() + n.slice(1)}</i>`, dificultad = p => NIVELES.includes(B4.dificultad[p.id]) ? placa(B4.dificultad[p.id]) : '';
 const RETOS = B4.posts.reduce((n, p) => n + p.retos.length, 0), MAQUINAS = B4.posts.filter(p => !p.retos.length).length;
 
 /* ---------- plataformas: cada una con su logo (formas.js) y sus writeups. El color va solo en el logo; lo demás sigue la temática del sitio. La lista está en datos.js ----------
@@ -24,7 +26,7 @@ const mini = (href, dibujo, txt) => `<a href="${href}">${dibujo}<b>${txt}</b></a
 const inicio = () => {
   const p = B4.posts[0], escena = (r, dice, cont) => `<h2><a href="#/${r}">${t('nav.' + r)}</a></h2><p class="lema">${dice}</p>${cont}${flechita('#/' + r, t('entrar'))}`;
   const lista = [
-    ['hacker', `<h1>b4rp</h1><p class="lema">${t('lema')}</p><a class="ultimo" href="${enlace(p)}">${ancha(p) ? escudo(400, 400) : chica(p)}<span><small>${t('ultimo')}</small><b>${corto(p)}</b><em>${seccion(p.s).n} · ${p.tags.slice(0, 3).map(etiqueta).join(', ')}</em></span></a>${flechita(enlace(p), `${t('ultimo')}: ${corto(p)}`)}`],
+    ['hacker', `<h1>b4rp</h1><p class="lema">${t('lema')}</p><a class="ultimo" href="${enlace(p)}">${ancha(p) ? escudo(400, 400) : chica(p)}<span><small>${t('ultimo')}</small><b>${corto(p)}</b><em>${seccion(p.s).n} · ${dificultad(p) ? dificultad(p) + ' ' : ''}${p.tags.slice(0, dificultad(p) ? 1 : 3).map(etiqueta).join(', ')}</em></span></a>${flechita(enlace(p), `${t('ultimo')}: ${corto(p)}`)}`],
     ['tela', escena('blog', t('ini.blog', RETOS, MAQUINAS), `<div class="minis">${B4.posts.filter(q => !ancha(q)).slice(0, 2).map(q => mini(enlace(q), chica(q), corto(q))).join('')}${mini('#/blog/bitbastion', ESCUDO, 'BitBastion')}</div>`)],
     ['lanza robot portatil', escena('proyectos', t('ini.proyectos'), `<div class="minis dos">${mini('https://github.com/b4rp/bitbastionctf', escudo(600, 315), 'BitBastion CTF')}${mini('#/proyectos', '<img src="portada-noche.jpg" alt="" width="1366" height="768">', t('este sitio'))}</div>`)],
     ['cyber cabeza huella', escena('about', t('ini.about'), redes())]];
@@ -34,23 +36,26 @@ const inicio = () => {
 };
 
 /* ---------- writeups: el más nuevo en grande y el resto en un muro, con filtro por plataforma y buscador ---------- */
-const cuadrito = p => `<span class="cuadro${ancha(p) ? '' : ' maquina'}"><img src="${imagen(p)}" alt="" ${ancha(p) ? 'width="1200" height="630"' : 'width="300" height="300"'}></span>`;
+const cuadrito = p => `<span class="cuadro${ancha(p) ? '' : ' maquina'}">${ancha(p) ? '' : EXTRAS.tela(p.id)}<img src="${imagen(p)}" alt="" ${ancha(p) ? 'width="1200" height="630"' : 'width="300" height="300"'}>${dificultad(p)}${EXTRAS.marca(p.id)}</span>`;
 const blog = () => `<main class="pagina ancha" id="todos"><h1>${t('nav.blog')}</h1>
   <div class="herramientas"><div class="filtros" role="group" aria-label="${t('filtrar')}">${[['', t('todos'), B4.posts.length], ...SECCIONES.map(s => [s.id, s.n, deSeccion(s).length])].map(([id, n, k]) => `<button type="button" data-id="${id}">${n} <i>${k}</i></button>`).join('')}</div>
+  <div class="niveles" role="group" aria-label="${t('filtrar nivel')}">${NIVELES.filter(n => B4.posts.some(p => B4.dificultad[p.id] === n)).map(n => `<button type="button" class="${n.toLowerCase()}" data-n="${n}">${n} <i>${B4.posts.filter(p => B4.dificultad[p.id] === n).length}</i></button>`).join('')}</div>
   <input id="busca" type="search" placeholder="${t('buscar')}" aria-label="${t('buscar')}"></div>
   <a class="destacado"></a>
   <div class="muro">${B4.posts.map(p => `<a class="fila" data-id="${p.id}" href="${enlace(p)}">${cuadrito(p)}<b>${corto(p)}</b><em>${seccion(p.s).n}</em><small></small></a>`).join('')}</div><p class="sub vacio" hidden>${t('vacio')}</p></main>`;
 
 /* la página de una plataforma: su logo y, debajo, una tapa por writeup */
-const plataforma = s => `<main class="pagina ancha"><div class="marca-pag"><div>${migas(`<a href="#/blog">${t('nav.blog')}</a>`, s.n)}<h1>${s.n}</h1><p class="sub">${cuenta(s)}</p></div>
+const plataforma = s => `<main class="pagina ancha"><div class="marca-pag"><div>${migas(`<a href="#/blog">${t('nav.blog')}</a>`, s.n)}<h1>${s.n}</h1><p class="sub">${cuenta(s)}${LECTURA.van(deSeccion(s))}</p></div>
   <div class="viva"><canvas id="retrato" data-centro role="img" aria-label="${t('logo de', s.n)}"></canvas></div></div>
-  <div class="tapas${deSeccion(s).some(ancha) ? '' : ' maquinas'}">${deSeccion(s).map(p => `<a class="tapa" data-id="${p.id}" href="${enlace(p)}"><img src="${imagen(p)}" alt="" loading="lazy" ${ancha(p) ? 'width="1200" height="630"' : 'width="300" height="300"'}><span><b>${corto(p)}</b>${dato(p) ? `<em>${dato(p)}</em>` : ''}<span>${tecnicas(p)}</span></span></a>`).join('') || `<p class="sub">${t('sin writeups')}</p>`}</div></main>`;
+  <div class="tapas${deSeccion(s).some(ancha) ? '' : ' maquinas'}">${deSeccion(s).map(p => `<a class="tapa" data-id="${p.id}" href="${enlace(p)}"><img src="${imagen(p)}" alt="" loading="lazy" ${ancha(p) ? 'width="1200" height="630"' : 'width="300" height="300"'}><span><b>${corto(p)}</b>${dato(p) ? `<em>${dificultad(p)}${dato(p)}</em>` : ''}<span>${tecnicas(p)}</span></span></a>`).join('') || `<p class="sub">${t('sin writeups')}</p>`}</div></main>`;
 
 const proyectos = () => `<main class="pagina ancha"><h1>${t('nav.proyectos')}</h1>
   <article class="pieza"><div class="foto viva"><canvas id="retrato" data-centro role="img" aria-label="${t('escudo')}"></canvas></div>
-    <div><h2>BitBastion CTF</h2><p>${t('proy.ctf', RETOS)}</p>${flechita('https://github.com/b4rp/bitbastionctf', t('ver repo'))}${flechita('#/blog/bitbastion', t('leer writeups'))}</div></article>
-  <article class="pieza"><div class="foto compara" style="--c:58%"><img src="portada-dia.jpg" alt="${t('portada dia')}" width="1366" height="768"><img src="portada-noche.jpg" alt="${t('portada noche')}" width="1366" height="768"><i></i><input type="range" min="0" max="100" value="58" aria-label="${t('comparar')}"></div>
-    <div><h2>${t('este sitio')}</h2><p>${t('proy.sitio')}</p>${flechita('https://github.com/b4rp', t('ver github'))}</div></article></main>`;
+    <div><h2>BitBastion CTF</h2><p>${t('proy.ctf', RETOS)}</p>${flechita('https://github.com/b4rp/bitbastionctf', t('ver repo'))}${flechita('#/blog/bitbastion', t('leer writeups'))}<p class="cats">${B4.posts.filter(p => p.s === 'bitbastion').map(p => `<a href="${enlace(p)}">${corto(p)} <i>${p.retos.length}</i></a>`).join('')}</p></div></article>
+  ${TALLER.retos()}
+  <article class="pieza vuelta"><div class="foto compara" style="--c:58%"><img src="portada-dia.jpg" alt="${t('portada dia')}" width="1366" height="768"><img src="portada-noche.jpg" alt="${t('portada noche')}" width="1366" height="768"><i></i><input type="range" min="0" max="100" value="58" aria-label="${t('comparar')}"></div>
+    <div><h2>${t('este sitio')}</h2><p>${t('proy.sitio')}</p>${flechita('https://github.com/b4rp', t('ver github'))}</div></article>
+  ${TALLER.taller()}</main>`;
 
 const [HTB, THM] = ['htb', 'thm'].map(id => REDES.find(r => r.id === id).u);
 const about = () => {
@@ -63,6 +68,9 @@ const about = () => {
     <h2>${t('herramientas')}</h2>${t('stack').map(([a, b]) => cert(a, b)).join('')}</div></div>
   <iframe class="caballero" src="contenido/ascii-knight.html" title="ASCII Knight" loading="lazy"></iframe><p class="legal">${t('legal')}</p></main>`;
 };
+
+/* el mismo dibujo y la misma frase que 404.html (importar/publicar.py) */
+const nada = () => `<main class="pagina nada"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="cuerda" d="M24 5V-400"/>${COLGADO}</svg><h1>404</h1><p>${t('404')}</p><p><a href="#/">b4rp</a><a href="#/blog">${t('nav.blog')}</a></p></main>`;
 
 /* ---------- comportamiento ---------- */
 const soltar = [];   /* lo que hay que quitar al cambiar de página */
@@ -103,17 +111,18 @@ function escenas(sigue) {
 /* al filtrar, el grande pasa a ser el más nuevo de esa plataforma; al buscar, solo queda el muro */
 const llano = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 function muro() {
-  const caja = $('#busca'), grande = $('.destacado'), botones = [...vista.querySelectorAll('.filtros button')], filas = [...vista.querySelectorAll('.fila')];
-  const textos = new Map(B4.posts.map(p => [p.id, llano([p.t, titulo(p), seccion(p.s).n, dato(p), desc(p), ...p.tags, ...p.tags.map(etiqueta), ...p.retos, ...retosDe(p)].join(' '))]));
+  const caja = $('#busca'), grande = $('.destacado'), botones = [...vista.querySelectorAll('.filtros button')], niveles = [...vista.querySelectorAll('.niveles button')], filas = [...vista.querySelectorAll('.fila')];
+  const textos = new Map(B4.posts.map(p => [p.id, llano([p.t, titulo(p), seccion(p.s).n, dato(p), B4.dificultad[p.id] || '', desc(p), ...p.tags, ...p.tags.map(etiqueta), ...p.retos, ...retosDe(p)].join(' '))]));
   /* bajo cada portada, los retos y las técnicas que coinciden con lo buscado */
   const halla = (p, v) => v.length > 1 ? [...new Set([...retosDe(p), ...p.tags.map(etiqueta)])].filter(x => llano(x).includes(v)).slice(0, 3).join(' · ') : '';
   const ver = () => {
-    const v = llano(caja.value.trim()), f = leido.filtro || '', l = B4.posts.filter(p => (!f || p.s === f) && textos.get(p.id).includes(v)), g = v ? null : l[0];
-    botones.forEach(b => b.setAttribute('aria-pressed', b.dataset.id === f)); grande.hidden = !g; $('.vacio').hidden = l.length > 0;
+    const v = llano(caja.value.trim()), f = leido.filtro || '', conNivel = B4.posts.some(p => (!f || p.s === f) && B4.dificultad[p.id]), n = conNivel && leido.nivel || '', l = B4.posts.filter(p => (!f || p.s === f) && (!n || B4.dificultad[p.id] === n) && textos.get(p.id).includes(v)), g = v ? null : l[0];
+    botones.forEach(b => b.setAttribute('aria-pressed', b.dataset.id === f)); $('.niveles').hidden = !conNivel; niveles.forEach(b => b.setAttribute('aria-pressed', b.dataset.n === n)); grande.hidden = !g; $('.vacio').hidden = l.length > 0;
     if (g) { grande.href = enlace(g); grande.dataset.id = g.id; grande.innerHTML = `${cuadrito(g)}<span><small>${f ? t('ultimo de', seccion(f).n) : t('ultimo')}</small><b>${corto(g)}</b><em>${seccion(g.s).n} · ${g.f}</em><span class="tecs">${g.tags.slice(0, 5).map(x => `<i>${etiqueta(x)}</i>`).join('')}</span><span class="leer">${t('leer')} →</span></span>`; }
     filas.forEach(a => { const p = l.find(q => q.id === a.dataset.id); a.hidden = !p || p === g; a.lastChild.textContent = p && v ? halla(p, v) : ''; });
   };
   if (leido.filtro && !SECCIONES.some(s => s.id === leido.filtro)) leido.filtro = '';
-  botones.forEach(b => b.onclick = () => { leido = {filtro: b.dataset.id}; ver(); }); caja.oninput = ver; ver();
+  if (leido.busca) { caja.value = leido.busca; delete leido.busca; }
+  botones.forEach(b => b.onclick = () => { leido = {filtro: b.dataset.id, nivel: leido.nivel}; ver(); }); niveles.forEach(b => b.onclick = () => { leido = {filtro: leido.filtro, nivel: leido.nivel === b.dataset.n ? '' : b.dataset.n}; ver(); }); caja.oninput = ver; ver();
 }
 function comparador() { const c = $('.compara'); c.querySelector('input').oninput = e => c.style.setProperty('--c', e.target.value + '%'); }

@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en" data-tema="oscuro">
+<head>
+<meta charset="utf-8"><base href="/"><script>history.replaceState(null, "", '/?lang=en#/post/osint'); document.querySelector("base").remove()</script><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BitBastion CTF — OSINT | b4rp</title>
+<meta name="description" content="Technical writeup of the OSINT category of the BitBastion CTF: pivoting between profiles in an offline dump, geolocating a photo through reverse image search and architectural details, exposing the real author through EXIF and breaking alibis with time zones.">
+<meta property="og:type" content="article"><meta property="og:site_name" content="b4rp"><meta property="og:title" content="BitBastion CTF — OSINT"><meta property="og:description" content="Technical writeup of the OSINT category of the BitBastion CTF: pivoting between profiles in an offline dump, geolocating a photo through reverse image search and architectural details, exposing the real author through EXIF and breaking alibis with time zones.">
+<meta property="og:url" content="https://b4rp.github.io/en/posts/bitbastion-osint/"><meta property="og:image" content="https://b4rp.github.io/contenido/img/bitbastion/en/osint.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://b4rp.github.io/en/posts/bitbastion-osint/">
+<link rel="alternate" hreflang="es" href="https://b4rp.github.io/posts/bitbastion-osint/"><link rel="alternate" hreflang="en" href="https://b4rp.github.io/en/posts/bitbastion-osint/"><link rel="alternate" hreflang="x-default" href="https://b4rp.github.io/posts/bitbastion-osint/">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "BitBastion CTF — OSINT", "description": "Technical writeup of the OSINT category of the BitBastion CTF: pivoting between profiles in an offline dump, geolocating a photo through reverse image search and architectural details, exposing the real author through EXIF and breaking alibis with time zones.", "inLanguage": "en", "datePublished": "2026-12-09T08:25:00-03:00", "image": "https://b4rp.github.io/contenido/img/bitbastion/en/osint.png", "url": "https://b4rp.github.io/en/posts/bitbastion-osint/", "keywords": ["pivoting", "geolocalizacion", "reverse-image-search", "exif", "husos-horarios", "timezones"], "author": {"@type": "Person", "name": "b4rp", "url": "https://b4rp.github.io/"}}</script>
+<link rel="alternate" type="application/atom+xml" title="b4rp" href="feed.xml">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" type="image/svg+xml" href="icono.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Space+Grotesk:wght@700&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="estilo.css?v=90">
+<link rel="stylesheet" href="extras.css?v=90">
+</head>
+<body>
+<canvas id="fondo" aria-hidden="true"></canvas>
+<div id="progreso" aria-hidden="true"></div>
+<header class="barra-sup"><div>
+  <a class="logo" href="#/"><i class="logo-ico" aria-hidden="true"><svg viewBox="0 0 48 48" width="38" height="38"><path fill="#2b2b31" stroke="var(--texto)" stroke-width="1.8" stroke-linejoin="round" d="M24 2C11.5 2 5.5 12.5 5.5 25c0 5 .5 8-2.5 13.5C8.5 44 15 46 24 46s15.5-2 21-7.5C42 33 42.5 30 42.5 25 42.5 12.5 36.5 2 24 2Z"/><path fill="#0b0b0d" d="M24 5.5C14 5.5 9 13.5 9 23.5c0 9 5.5 20 15 20s15-11 15-20c0-10-5-18-15-18Z"/><path fill="#e31e24" d="M24 7.5C15.5 7.5 11 14 11 22.5c0 5.5 1.4 9.8 4.3 13.2 2.6 3 5 5.8 8.7 5.8s6.1-2.8 8.7-5.8C35.6 32.3 37 28 37 22.5 37 14 32.5 7.5 24 7.5Z"/><path fill="#120203" d="M23.3 29.2C21 24.6 15.7 23.4 11.7 17c-1.7 5.8-.9 13 3.8 17.2 3.3-.6 6.4-2.2 7.8-5Z"/><path class="mirada" fill="#fff" d="M20.7 28.6c-1.7-2.7-5.2-3.9-7.3-7-.8 2.7-.3 7.6 2.7 10 1.9.2 4.3-.9 4.6-3Z"/><g transform="translate(48 0) scale(-1 1)"><path fill="#120203" d="M23.3 29.2C21 24.6 15.7 23.4 11.7 17c-1.7 5.8-.9 13 3.8 17.2 3.3-.6 6.4-2.2 7.8-5Z"/><path class="mirada" fill="#fff" d="M20.7 28.6c-1.7-2.7-5.2-3.9-7.3-7-.8 2.7-.3 7.6 2.7 10 1.9.2 4.3-.9 4.6-3Z"/></g></svg></i>b4rp</a>
+  <button id="menu" type="button" data-ia="menu" aria-label="Menú" aria-expanded="false"><i data-icono="menu"></i></button>
+  <nav id="nav"><a href="#/blog" data-i="nav.blog">Writeups</a><a href="#/proyectos" data-i="nav.proyectos">Proyectos</a><a href="#/about" data-i="nav.about">About</a></nav>
+  <button id="buscador" type="button" data-ia="buscar todo" aria-label="Buscar en todo el sitio" aria-haspopup="dialog"><i data-icono="lupa"></i><kbd>Ctrl K</kbd></button>
+  <button id="idioma" type="button" data-ia="idioma" aria-label="Cambiar idioma"><b data-l="es">ES</b><b data-l="en">EN</b></button>
+  <button id="tema" type="button" role="switch" data-ia="tema" aria-label="Cambiar tema" aria-checked="true"></button>
+</div></header>
+
+<div id="vista"><main class="pagina lectura"><div class="texto"><h1>BitBastion CTF — OSINT</h1><p class="entrada">Technical writeup of the OSINT category of the BitBastion CTF: pivoting between profiles in an offline dump, geolocating a photo through reverse image search and architectural details, exposing the real author through EXIF and breaking alibis with time zones.</p><div class="cuerpo"><blockquote class="prompt-info">
+  <p>Writeups of the <strong>OSINT</strong> category of the <strong>BitBastion CTF</strong>. OSINT (open source intelligence) means correlating public data until it points to something concrete. Every person and social network in these challenges is <strong>made up</strong> for the CTF; what they train is the <em>method</em>: pivoting between identities, geolocating from details, reading metadata and reasoning with time zones.</p>
+</blockquote>
+
+<blockquote class="prompt-tip">
+  <p>The files for these challenges are in the public repository <a target="_blank" rel="noopener" href="https://github.com/b4rp/bitbastionctf"><code>b4rp/bitbastionctf</code></a>, in the <code>ediciones/2026-2/osint/</code> folder. Clone it to run them on your own machine and solve them yourself (no flags or solutions there: those are here, in the writeup).</p>
+</blockquote>
+
+<h2 id="s-contents">Contents</h2>
+
+<div class="tabla"><table>
+  <thead>
+    <tr>
+      <th style="text-align: left">#</th>
+      <th style="text-align: left">Challenge</th>
+      <th style="text-align: left">Difficulty</th>
+      <th style="text-align: left">Points</th>
+      <th style="text-align: left">Technique</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: left">01</td>
+      <td style="text-align: left">El rastro de @n0ctav3la (On the Trail)</td>
+      <td style="text-align: left">Medium</td>
+      <td style="text-align: left">100</td>
+      <td style="text-align: left">Pivoting between profiles</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">02</td>
+      <td style="text-align: left">¿Dónde estoy? (Where Am I?)</td>
+      <td style="text-align: left">Hard</td>
+      <td style="text-align: left">150</td>
+      <td style="text-align: left">Image geolocation</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">03</td>
+      <td style="text-align: left">Créditos de la foto (Photo Credits)</td>
+      <td style="text-align: left">Easy</td>
+      <td style="text-align: left">50</td>
+      <td style="text-align: left">EXIF (real author)</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">04</td>
+      <td style="text-align: left">Coartadas con husos horarios (Time Zone Alibis)</td>
+      <td style="text-align: left">Hard</td>
+      <td style="text-align: left">150</td>
+      <td style="text-align: left">Time zone conversion</td>
+    </tr>
+  </tbody>
+</table></div>
+
+<hr />
+
+<h2 id="s-01--el-rastro-de-n0ctav3la-on-the-trail-100-pts">01 — El rastro de @n0ctav3la (On the Trail) (100 pts)</h2>
+
+<blockquote>
+  <p><em>An account on the Pío network bragged about leaking the exam. We have a screenshot and an offline dump of the sites where people from the course hang out.</em></p>
+</blockquote>
+
+<p>Requested format: <code>BitBastion{CodeNido-username_pet-name_year-it-arrived}</code>. Files: <code>publicacion.png</code> (the screenshot) and <code>fuentes.zip</code> (a dump of three fictional sites: ForoBits, CodeNido and PegaTexto).</p>
+
+<h3 id="s-the-method-pivoting">The method: pivoting</h3>
+
+<p>Real OSINT is <strong>jumping from one identity to another</strong> by following the data each profile leaves exposed. The chain here:</p>
+
+<ol>
+  <li>The screenshot shows the nickname <strong><code>n0ctav3la</code></strong>. I look for it in the dump.</li>
+  <li>Their <strong>ForoBits</strong> profile links to their <strong>CodeNido</strong> account (the username is different: <code>ovela</code>).</li>
+  <li>The CodeNido profile says <em>“Dedicado a Mostaza”</em> (“Dedicated to Mostaza”) → the pet.</li>
+  <li>In the forum threads, one of their posts mentions when the pet <em>“llegó a casa”</em> (“came home”) → the year (2021).</li>
+</ol>
+
+<h3 id="s-by-hand">By hand</h3>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>unzip fuentes.zip
+<span class="nb">cd </span>fuentes
+
+<span class="c"># Open index.html in the browser and go through the profiles, or trace them with grep:</span>
+<span class="nb">grep</span> <span class="nt">-ri</span> <span class="s2">"codenido"</span> forobits/usuarios/n0ctav3la.html   <span class="c"># jump to CodeNido</span>
+<span class="nb">grep</span> <span class="nt">-ri</span> <span class="s2">"dedicado a"</span> codenido/ovela/index.html         <span class="c"># pet</span>
+<span class="nb">grep</span> <span class="nt">-rniE</span> <span class="s2">"llegó a casa.*20[0-9]{2}"</span> forobits/          <span class="c"># year</span>
+</code></pre></div></div>
+
+<h3 id="s-automated-following-the-same-chain">Automated (following the same chain)</h3>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="sh">"""</span><span class="s">Follows the trail: ForoBits → CodeNido → pet → year.</span><span class="sh">"""</span>
+<span class="kn">import</span> <span class="n">re</span>
+<span class="kn">import</span> <span class="n">zipfile</span>
+
+<span class="n">z</span> <span class="o">=</span> <span class="n">zipfile</span><span class="p">.</span><span class="nc">ZipFile</span><span class="p">(</span><span class="sh">"</span><span class="s">fuentes.zip</span><span class="sh">"</span><span class="p">)</span>
+<span class="k">def</span> <span class="nf">leer</span><span class="p">(</span><span class="n">nombre</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">z</span><span class="p">.</span><span class="nf">read</span><span class="p">(</span><span class="sh">"</span><span class="s">fuentes/</span><span class="sh">"</span> <span class="o">+</span> <span class="n">nombre</span><span class="p">).</span><span class="nf">decode</span><span class="p">(</span><span class="sh">"</span><span class="s">utf-8</span><span class="sh">"</span><span class="p">)</span>
+
+<span class="c1"># 1) Profile of the nickname in the screenshot -&gt; CodeNido username.
+</span><span class="n">perfil</span> <span class="o">=</span> <span class="nf">leer</span><span class="p">(</span><span class="sh">"</span><span class="s">forobits/usuarios/n0ctav3la.html</span><span class="sh">"</span><span class="p">)</span>
+<span class="n">usuario</span> <span class="o">=</span> <span class="n">re</span><span class="p">.</span><span class="nf">search</span><span class="p">(</span><span class="sa">r</span><span class="sh">"</span><span class="s">codenido/(\w+)/index\.html</span><span class="sh">"</span><span class="p">,</span> <span class="n">perfil</span><span class="p">).</span><span class="nf">group</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>   <span class="c1"># ovela
+</span>
+<span class="c1"># 2) CodeNido profile -&gt; pet.
+</span><span class="n">mascota</span> <span class="o">=</span> <span class="n">re</span><span class="p">.</span><span class="nf">search</span><span class="p">(</span><span class="sa">r</span><span class="sh">"</span><span class="s">Dedicado a (\w+)</span><span class="sh">"</span><span class="p">,</span> <span class="nf">leer</span><span class="p">(</span><span class="sa">f</span><span class="sh">"</span><span class="s">codenido/</span><span class="si">{</span><span class="n">usuario</span><span class="si">}</span><span class="s">/index.html</span><span class="sh">"</span><span class="p">)).</span><span class="nf">group</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+
+<span class="c1"># 3) Year the pet "came home", in the threads where n0ctav3la posts.
+</span><span class="n">anio</span> <span class="o">=</span> <span class="bp">None</span>
+<span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">z</span><span class="p">.</span><span class="nf">namelist</span><span class="p">():</span>
+    <span class="k">if</span> <span class="n">re</span><span class="p">.</span><span class="nf">fullmatch</span><span class="p">(</span><span class="sa">r</span><span class="sh">"</span><span class="s">fuentes/forobits/hilo-\d+\.html</span><span class="sh">"</span><span class="p">,</span> <span class="n">n</span><span class="p">):</span>
+        <span class="n">html</span> <span class="o">=</span> <span class="n">z</span><span class="p">.</span><span class="nf">read</span><span class="p">(</span><span class="n">n</span><span class="p">).</span><span class="nf">decode</span><span class="p">(</span><span class="sh">"</span><span class="s">utf-8</span><span class="sh">"</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">post</span> <span class="ow">in</span> <span class="n">re</span><span class="p">.</span><span class="nf">findall</span><span class="p">(</span><span class="sa">r</span><span class="sh">'</span><span class="s">href=</span><span class="sh">"</span><span class="s">usuarios/n0ctav3la\.html</span><span class="sh">"</span><span class="s">&gt;.*?&lt;p&gt;(.*?)&lt;/p&gt;</span><span class="sh">'</span><span class="p">,</span> <span class="n">html</span><span class="p">,</span> <span class="n">re</span><span class="p">.</span><span class="n">S</span><span class="p">):</span>
+            <span class="n">m</span> <span class="o">=</span> <span class="n">re</span><span class="p">.</span><span class="nf">search</span><span class="p">(</span><span class="sa">r</span><span class="sh">"</span><span class="s">llegó a casa.*?(\d{4})</span><span class="sh">"</span><span class="p">,</span> <span class="n">post</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">m</span><span class="p">:</span>
+                <span class="n">anio</span> <span class="o">=</span> <span class="n">m</span><span class="p">.</span><span class="nf">group</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+
+<span class="nf">print</span><span class="p">(</span><span class="sh">"</span><span class="s">BitBastion{</span><span class="sh">"</span> <span class="o">+</span> <span class="sa">f</span><span class="sh">"</span><span class="si">{</span><span class="n">usuario</span><span class="si">}</span><span class="s">_</span><span class="si">{</span><span class="n">mascota</span><span class="si">}</span><span class="s">_</span><span class="si">{</span><span class="n">anio</span><span class="si">}</span><span class="sh">"</span><span class="p">.</span><span class="nf">lower</span><span class="p">()</span> <span class="o">+</span> <span class="sh">"</span><span class="s">}</span><span class="sh">"</span><span class="p">)</span>
+</code></pre></div></div>
+
+<h3 id="s-flag">Flag</h3>
+
+<pre><code class="language-text">BitBastion{ovela_mostaza_2021}
+</code></pre>
+
+<blockquote class="prompt-warning">
+  <p>Traps in this challenge (realistic ones!): there are <strong>similar</strong> profiles (<code>noctavela_</code>, <code>pixelmauro</code>) to throw you off, and an anonymous user pasted a “free flag” on PegaTexto. OSINT lesson: <strong>don’t settle for the first result that looks similar</strong>; verify that it is the same person.</p>
+</blockquote>
+
+<hr />
+
+<h2 id="s-02--dónde-estoy-where-am-i-150-pts">02 — ¿Dónde estoy? (Where Am I?) (150 pts)</h2>
+
+<blockquote>
+  <p><em>A member sent this photo with a “guess where I am”. The photo has no metadata (we already checked): look at what you can see.</em></p>
+</blockquote>
+
+<p>Format: the name of the place, in lowercase, without accents, with underscores. Since there is no EXIF, this is <strong>pure image geolocation</strong> (GEOINT).</p>
+
+<h3 id="s-the-method">The method</h3>
+
+<ol>
+  <li><strong>Reverse image search.</strong> Upload the photo to Google Lens, Bing Visual Search and, above all, <strong>Yandex</strong> (the best one for buildings and landscapes). Yandex usually returns photos of the same monument.</li>
+  <li><strong>Reading the architecture.</strong> The church has a central dome and two towers, in a Romano-Byzantine style: it <em>looks like</em> the <strong>Sacré-Cœur in Paris</strong>. That is the false lead, and the challenge’s own hint warns about it: <em>“I’m not in Europe, even if it looks like it.”</em></li>
+  <li><strong>Details of the surroundings.</strong> The vegetation, the type of palm trees, the cars, the signage and the sky don’t fit Paris. The second hint narrows it down: <em>“Downtown Santiago, across from a park named after a surname”</em> → <strong>Parque Almagro</strong>, in Santiago, Chile.</li>
+  <li>The building is the <strong>Iglesia (Basílica) de los Sacramentinos</strong>, a loose replica of the Sacré-Cœur. Confirmed by cross-checking the park’s name against the map.</li>
+</ol>
+
+<pre><code class="language-text">Photo -&gt; reverse image search (Yandex/Lens) -&gt; "looks like Sacré-Cœur"
+     -&gt; hint: not Europe + Parque Almagro, Santiago
+     -&gt; Iglesia de los Sacramentinos (replica of the Sacré-Cœur)
+</code></pre>
+
+<h3 id="s-flag-1">Flag</h3>
+
+<pre><code class="language-text">BitBastion{iglesia_de_los_sacramentinos}
+</code></pre>
+
+<p>Several forms of the name are accepted: <code>basilica_de_los_sacramentinos</code>, <code>basilica_del_santisimo_sacramento</code>, <code>los_sacramentinos</code>, <code>sacramentinos</code>, etc.</p>
+
+<blockquote class="prompt-tip">
+  <p>The cognitive trap is well placed: everything screams “Paris”, but a famous building can have <strong>replicas</strong> on other continents. In geolocation, resemblance is not proof; look for the detail that <em>doesn’t fit</em> and follow it.</p>
+</blockquote>
+
+<hr />
+
+<h2 id="s-03--créditos-de-la-foto-photo-credits-50-pts">03 — Créditos de la foto (Photo Credits) (50 pts)</h2>
+
+<blockquote>
+  <p><em>@camila.codea posted this photo, but something doesn’t match their style. Find out who really took it.</em></p>
+</blockquote>
+
+<p>Files: <code>publicacion.jpg</code> and <code>fuentes.zip</code> (profiles from the network). The key: a photo carries <strong>EXIF</strong> metadata, and among it the <strong>Artist</strong> field, which gives away who pressed the shutter even if someone else posts the picture.</p>
+
+<h3 id="s-step-1--read-the-exif">Step 1 — read the EXIF</h3>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>exiftool publicacion.jpg
+<span class="c"># ... Artist : &lt;real_author_handle&gt; ...</span>
+
+<span class="c"># Or just the field we care about:</span>
+exiftool <span class="nt">-Artist</span> publicacion.jpg
+</code></pre></div></div>
+
+<p>On Windows, without exiftool: <em>right click → Properties → Details → Authors</em>.</p>
+
+<h3 id="s-step-2--cross-check-with-the-profiles">Step 2 — cross-check with the profiles</h3>
+
+<p>That <code>Artist</code> is the handle of another profile in the dump. Opening their page (<code>&lt;author&gt;.html</code>) reveals the flag:</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kn">import</span> <span class="n">re</span>
+<span class="kn">import</span> <span class="n">zipfile</span>
+
+<span class="kn">import</span> <span class="n">piexif</span>
+
+<span class="c1"># 1) Read the real author from the EXIF (Artist field of the main IFD).
+</span><span class="n">exif</span> <span class="o">=</span> <span class="n">piexif</span><span class="p">.</span><span class="nf">load</span><span class="p">(</span><span class="sh">"</span><span class="s">publicacion.jpg</span><span class="sh">"</span><span class="p">)</span>
+<span class="n">autor</span> <span class="o">=</span> <span class="n">exif</span><span class="p">[</span><span class="sh">"</span><span class="s">0th</span><span class="sh">"</span><span class="p">][</span><span class="n">piexif</span><span class="p">.</span><span class="n">ImageIFD</span><span class="p">.</span><span class="n">Artist</span><span class="p">].</span><span class="nf">decode</span><span class="p">()</span>
+
+<span class="c1"># 2) Open that author's profile inside the dump and extract the flag.
+</span><span class="k">with</span> <span class="n">zipfile</span><span class="p">.</span><span class="nc">ZipFile</span><span class="p">(</span><span class="sh">"</span><span class="s">fuentes.zip</span><span class="sh">"</span><span class="p">)</span> <span class="k">as</span> <span class="n">z</span><span class="p">:</span>
+    <span class="n">html</span> <span class="o">=</span> <span class="n">z</span><span class="p">.</span><span class="nf">read</span><span class="p">(</span><span class="sa">f</span><span class="sh">"</span><span class="si">{</span><span class="n">autor</span><span class="si">}</span><span class="s">.html</span><span class="sh">"</span><span class="p">).</span><span class="nf">decode</span><span class="p">()</span>
+<span class="nf">print</span><span class="p">(</span><span class="n">re</span><span class="p">.</span><span class="nf">search</span><span class="p">(</span><span class="sa">r</span><span class="sh">"</span><span class="s">&lt;code&gt;(.*?)&lt;/code&gt;</span><span class="sh">"</span><span class="p">,</span> <span class="n">html</span><span class="p">).</span><span class="nf">group</span><span class="p">(</span><span class="mi">1</span><span class="p">))</span>
+</code></pre></div></div>
+
+<h3 id="s-flag-2">Flag</h3>
+
+<pre><code class="language-text">BitBastion{3x1f_s13mpr3_d3j4_huell4}
+</code></pre>
+
+<blockquote class="prompt-warning">
+  <p>This ties in with the <em>Metadatos</em> challenge in Stego: EXIF leaks the author, the camera and sometimes the GPS position. Photographers and journalists have been deanonymized this way. Run <code>exiftool -all=</code> before publishing.</p>
+</blockquote>
+
+<hr />
+
+<h2 id="s-04--coartadas-con-husos-horarios-time-zone-alibis-150-pts">04 — Coartadas con husos horarios (Time Zone Alibis) (150 pts)</h2>
+
+<blockquote>
+  <p><em>The exam was leaked in a post. Three suspects sent the time they were “last online”, each in a different time zone. Only one was still online at the moment of the post.</em></p>
+</blockquote>
+
+<p>Format: <code>BitBastion{username_s1gu3_c0n3ct4d0}</code>. The challenge is solved with time zone arithmetic: convert everything to <strong>UTC</strong> and compare.</p>
+
+<h3 id="s-the-data">The data</h3>
+
+<p>The post was published on <strong>10/11 at 20:32 in UTC+1</strong> (dates are day/month). Normalizing to UTC:</p>
+
+<p class="formula">20:32 UTC+1 → 19:32 UTC (10/11)</p>
+<p>The three alibis (when each one says they went offline):</p>
+
+<div class="tabla"><table>
+  <thead>
+    <tr>
+      <th style="text-align: left">User</th>
+      <th style="text-align: left">Time zone</th>
+      <th style="text-align: left">Local time</th>
+      <th style="text-align: left">→ In UTC</th>
+      <th style="text-align: left">After 19:32 UTC?</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: left"><code>la_kathe</code></td>
+      <td style="text-align: left">UTC−5</td>
+      <td style="text-align: left">10/11 13:00</td>
+      <td style="text-align: left">10/11 <strong>18:00</strong></td>
+      <td style="text-align: left">No (disconnected earlier)</td>
+    </tr>
+    <tr>
+      <td style="text-align: left"><code>byte_roberto</code></td>
+      <td style="text-align: left">UTC+1</td>
+      <td style="text-align: left">10/11 20:00</td>
+      <td style="text-align: left">10/11 <strong>19:00</strong></td>
+      <td style="text-align: left">No (by 32 minutes)</td>
+    </tr>
+    <tr>
+      <td style="text-align: left"><code>pixelmauro</code></td>
+      <td style="text-align: left">UTC+9</td>
+      <td style="text-align: left"><strong>11/11</strong> 05:00</td>
+      <td style="text-align: left">10/11 <strong>20:00</strong></td>
+      <td style="text-align: left"><strong>Yes → still online</strong></td>
+    </tr>
+  </tbody>
+</table></div>
+
+<p>The trick is in <code>pixelmauro</code>: they said they disconnected <em>the next day</em> (11/11) at 05:00 Tokyo time. Subtracting 9 hours, that is 10/11 at 20:00 UTC, <strong>after</strong> the post. The other two had disconnected before it.</p>
+
+<h3 id="s-checking-it-with-code">Checking it with code</h3>
+
+<p>No subtracting in your head: with <code>datetime</code> and time zones the calculation is error-proof.</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kn">import</span> <span class="n">datetime</span> <span class="k">as</span> <span class="n">dt</span>
+
+<span class="k">def</span> <span class="nf">a_utc</span><span class="p">(</span><span class="n">fecha</span><span class="p">,</span> <span class="n">hora</span><span class="p">,</span> <span class="n">offset_horas</span><span class="p">):</span>
+    <span class="n">tz</span> <span class="o">=</span> <span class="n">dt</span><span class="p">.</span><span class="nf">timezone</span><span class="p">(</span><span class="n">dt</span><span class="p">.</span><span class="nf">timedelta</span><span class="p">(</span><span class="n">hours</span><span class="o">=</span><span class="n">offset_horas</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">dt</span><span class="p">.</span><span class="n">datetime</span><span class="p">.</span><span class="nf">combine</span><span class="p">(</span><span class="n">fecha</span><span class="p">,</span> <span class="n">hora</span><span class="p">,</span> <span class="n">tzinfo</span><span class="o">=</span><span class="n">tz</span><span class="p">).</span><span class="nf">astimezone</span><span class="p">(</span><span class="n">dt</span><span class="p">.</span><span class="n">timezone</span><span class="p">.</span><span class="n">utc</span><span class="p">)</span>
+
+<span class="c1"># The post: 10/11 20:32 in UTC+1.
+</span><span class="n">post</span> <span class="o">=</span> <span class="nf">a_utc</span><span class="p">(</span><span class="n">dt</span><span class="p">.</span><span class="nf">date</span><span class="p">(</span><span class="mi">2026</span><span class="p">,</span> <span class="mi">11</span><span class="p">,</span> <span class="mi">10</span><span class="p">),</span> <span class="n">dt</span><span class="p">.</span><span class="nf">time</span><span class="p">(</span><span class="mi">20</span><span class="p">,</span> <span class="mi">32</span><span class="p">),</span> <span class="o">+</span><span class="mi">1</span><span class="p">)</span>
+
+<span class="n">sospechosos</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="p">(</span><span class="sh">"</span><span class="s">la_kathe</span><span class="sh">"</span><span class="p">,</span>     <span class="n">dt</span><span class="p">.</span><span class="nf">date</span><span class="p">(</span><span class="mi">2026</span><span class="p">,</span> <span class="mi">11</span><span class="p">,</span> <span class="mi">10</span><span class="p">),</span> <span class="n">dt</span><span class="p">.</span><span class="nf">time</span><span class="p">(</span><span class="mi">13</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="o">-</span><span class="mi">5</span><span class="p">),</span>
+    <span class="p">(</span><span class="sh">"</span><span class="s">byte_roberto</span><span class="sh">"</span><span class="p">,</span> <span class="n">dt</span><span class="p">.</span><span class="nf">date</span><span class="p">(</span><span class="mi">2026</span><span class="p">,</span> <span class="mi">11</span><span class="p">,</span> <span class="mi">10</span><span class="p">),</span> <span class="n">dt</span><span class="p">.</span><span class="nf">time</span><span class="p">(</span><span class="mi">20</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="o">+</span><span class="mi">1</span><span class="p">),</span>
+    <span class="p">(</span><span class="sh">"</span><span class="s">pixelmauro</span><span class="sh">"</span><span class="p">,</span>   <span class="n">dt</span><span class="p">.</span><span class="nf">date</span><span class="p">(</span><span class="mi">2026</span><span class="p">,</span> <span class="mi">11</span><span class="p">,</span> <span class="mi">11</span><span class="p">),</span> <span class="n">dt</span><span class="p">.</span><span class="nf">time</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span>  <span class="o">+</span><span class="mi">9</span><span class="p">),</span>   <span class="c1"># next day!
+</span><span class="p">]</span>
+
+<span class="k">for</span> <span class="n">usuario</span><span class="p">,</span> <span class="n">fecha</span><span class="p">,</span> <span class="n">hora</span><span class="p">,</span> <span class="n">offset</span> <span class="ow">in</span> <span class="n">sospechosos</span><span class="p">:</span>
+    <span class="n">desconexion</span> <span class="o">=</span> <span class="nf">a_utc</span><span class="p">(</span><span class="n">fecha</span><span class="p">,</span> <span class="n">hora</span><span class="p">,</span> <span class="n">offset</span><span class="p">)</span>
+    <span class="n">seguia</span> <span class="o">=</span> <span class="n">desconexion</span> <span class="o">&gt;</span> <span class="n">post</span>
+    <span class="k">if</span> <span class="n">seguia</span><span class="p">:</span>
+        <span class="n">estado</span> <span class="o">=</span> <span class="sh">"</span><span class="s">SEGUÍA CONECTADO</span><span class="sh">"</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">estado</span> <span class="o">=</span> <span class="sh">"</span><span class="s">ya se había ido</span><span class="sh">"</span>
+    <span class="nf">print</span><span class="p">(</span><span class="sa">f</span><span class="sh">"</span><span class="si">{</span><span class="n">usuario</span><span class="si">:</span><span class="mi">14</span><span class="si">}</span><span class="s"> desconexión </span><span class="si">{</span><span class="n">desconexion</span><span class="si">:</span><span class="o">%</span><span class="n">d</span><span class="o">/%</span><span class="n">m</span> <span class="o">%</span><span class="n">H</span><span class="si">:</span><span class="o">%</span><span class="n">M</span><span class="si">}</span><span class="s"> UTC  </span><span class="si">{</span><span class="n">estado</span><span class="si">}</span><span class="sh">"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">seguia</span><span class="p">:</span>
+        <span class="nf">print</span><span class="p">(</span><span class="sh">"</span><span class="s">BitBastion{</span><span class="sh">"</span> <span class="o">+</span> <span class="n">usuario</span> <span class="o">+</span> <span class="sh">"</span><span class="s">_s1gu3_c0n3ct4d0}</span><span class="sh">"</span><span class="p">)</span>
+</code></pre></div></div>
+
+<p>Script output:</p>
+
+<pre><code class="language-text">la_kathe       desconexión 10/11 18:00 UTC  ya se había ido
+byte_roberto   desconexión 10/11 19:00 UTC  ya se había ido
+pixelmauro     desconexión 10/11 20:00 UTC  SEGUÍA CONECTADO
+BitBastion{pixelmauro_s1gu3_c0n3ct4d0}
+</code></pre>
+
+<h3 id="s-flag-3">Flag</h3>
+
+<pre><code class="language-text">BitBastion{pixelmauro_s1gu3_c0n3ct4d0}
+</code></pre>
+
+<blockquote class="prompt-tip">
+  <p>The decisive hint is <em>“be careful with whoever says they disconnected the next day: that changes the date, not just the time”</em>. It is a classic mistake when correlating logs across time zones: forgetting that crossing midnight changes the day.</p>
+</blockquote>
+
+<hr />
+
+<h2 id="s-category-wrap-up">Category wrap-up</h2>
+
+<p>OSINT trains the skill of <strong>correlating public sources</strong>:</p>
+
+<ul>
+  <li><strong>El rastro de @n0ctav3la</strong> — pivoting: jumping from network to network by following the data each profile exposes, without falling for the decoy lookalikes.</li>
+  <li><strong>¿Dónde estoy?</strong> — geolocation: reverse search plus reading the architecture and the surroundings, resisting the false lead of resemblance.</li>
+  <li><strong>Créditos de la foto</strong> — the EXIF gives away the real author.</li>
+  <li><strong>Coartadas con husos horarios</strong> — normalize to UTC before comparing, and watch for the date change when crossing midnight.</li>
+</ul>
+
+<p>The common thread: <strong>a single piece of data is rarely enough; the truth appears when you cross-check several</strong>.</p>
+
+<p>More writeups from this CTF: <a href="#/blog">the BitBastion category</a>.</p>
+</div></div></main></div>
+<footer>
+  <p class="frase"><span>hack</span>, <span>learn</span>, <span>write it down</span>, <span>repeat</span></p>
+  <p class="pie"><a href="#/blog" data-i="nav.blog">Writeups</a><a href="#/proyectos" data-i="nav.proyectos">Proyectos</a><a href="#/about" data-i="nav.about">About</a><button type="button" data-abre="juego" data-i="j.titulo">Caza de bugs</button><button type="button" data-abre="atajos" data-i="atajos">Atajos</button><a href="https://github.com/b4rp">GitHub</a><a href="feed.xml">RSS</a></p>
+  <p>© b4rp</p>
+</footer>
+<button id="subir" type="button" data-ia="subir" aria-label="Subir" hidden><i data-icono="subir"></i></button>
+<canvas id="transicion" aria-hidden="true"></canvas>
+<canvas id="capa" aria-hidden="true" hidden></canvas>
+
+<script src="datos.js?v=90"></script>
+<script src="contenido/en/osint.js"></script>
+<script src="iconos.js?v=90"></script>
+<script src="idioma.js?v=90"></script>
+<script src="letras.js?v=90"></script>
+<script src="arana.js?v=90"></script>
+<script src="tema.js?v=90"></script>
+<script src="zeus-dibujo.js?v=90"></script>
+<script src="trazos.js?v=90"></script>
+<script src="formas.js?v=90"></script>
+<script src="figuras.js?v=90"></script>
+<script src="hilo.js?v=90"></script>
+<script src="paginas.js?v=90"></script>
+<script src="extras.js?v=90"></script>
+<script src="lectura.js?v=90"></script>
+<script src="taller.js?v=90"></script>
+<script src="juego.js?v=90"></script>
+<script src="app.js?v=90"></script>
+<script src="mano.js?v=90"></script>
+<script src="mascota.js?v=90"></script>
+<script src="fondo.js?v=90"></script>
+
+</body>
+</html>

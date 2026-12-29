@@ -43,7 +43,7 @@
 
   let x = 0, destino = null, alLlegar = null, cuadro = 0, antes = 0;
   let mira = 1, puntero = null, dormido = false, oculto = false, finDicho = false, enBoca = true, enCama = false;
-  let velocidad = 0, callar, sueno, ladrido, seguir, vuelo, siesta = false;   /* siesta: no se despierta solo (menú o lectura) */
+  let velocidad = 0, callar, sueno, ladrido, seguir, vuelve, vuelo, siesta = false;   /* siesta: no se despierta solo (menú o lectura) */
   let leyendo = false, porLectura = false, laTenia = false;
   let fase = 0, orejas = 0, vOrejas = 0, cuerpo = 0, vCuerpo = 0;   /* galope y resortes: orejas y cuerpo siguen al movimiento */
 
@@ -54,17 +54,30 @@
   const xCama = () => cama.offsetLeft + cama.offsetWidth / 2 - ancho() / 2;
   /* o está dentro de la camita o está fuera: si al parar la pisaría, se mete en ella */
   const pisaCama = v => !cama.hidden && Math.abs(v - xCama()) < (ancho() + cama.offsetWidth) / 2;
-  const sitio = v => pisaCama(limite(v)) ? xCama() : limite(v);
+  /* Su sitio: nunca encima de lo que se lee. Se sienta a los lados del contenido, que mide lo mismo que la cabecera; en el inicio, desde el borde
+     hasta donde empieza la figura; y si no cabe en ninguno, en su camita. Corriendo sí cruza por delante. */
+  const cabecera = document.querySelector('.barra-sup>div'), enInicio = () => document.body.classList.contains('en-inicio');
+  const columna = () => { const r = cabecera.getBoundingClientRect(); return [r.left + 20, r.right - 20]; };
+  function huecos() {
+    const fin = pantalla() - ancho() - 4; if (enInicio()) return [[4, innerWidth >= 900 && innerHeight > 500 && zonaFigura ? Math.max(4, Math.min(fin, zonaFigura.izq - ancho() * .9)) : fin]];
+    const [a, b] = columna(); return [[48, a - ancho() - 10], [b + 10, fin]].filter(([i, d]) => d >= i);
+  }
+  const sitio = v => { let s = null; for (const [i, d] of huecos()) { const c = Math.max(i, Math.min(d, v)); if (s === null || Math.abs(c - v) < Math.abs(s - v)) s = c; } return s === null || pisaCama(s) ? xCama() : s; };
   const marcarCama = () => n.classList.toggle('en-cama', !oculto && n.dataset.estado !== 'corriendo' && Math.abs(x - xCama()) < 3);
 
   function colocar() {
     n.style.left = x + 'px'; marcarCama();
-    /* el globo no se sale de la pantalla */
-    n.classList.toggle('izq', x + ancho() / 2 > pantalla() / 2);
+    n.classList.toggle('izq', x + ancho() / 2 > pantalla() / 2); if (globo.classList.contains('ver')) ubicarGlobo();
+  }
+  /* el globo va en el mismo hueco que él: ni se sale de la pantalla ni tapa el contenido */
+  function ubicarGlobo() {
+    const W = pantalla(), medio = x + ancho() / 2, [a, b] = columna(), [i, d] = enInicio() || innerWidth < 1100 ? [4, W - 4] : medio < a ? [4, a - 8] : medio > b ? [b + 8, W - 4] : [4, W - 4];
+    globo.style.maxWidth = Math.min(200, d - i) + 'px'; const g = globo.offsetWidth;
+    globo.style.right = 'auto'; globo.style.left = Math.max(i, Math.min(d - g, medio > W / 2 ? x + ancho() - 30 - g : x + 30)) - x + 'px';
   }
   function decir(texto) {
     if (oculto) return;
-    globo.textContent = texto; globo.classList.add('ver');
+    globo.textContent = texto; globo.classList.add('ver'); ubicarGlobo();
     clearTimeout(callar); callar = setTimeout(() => globo.classList.remove('ver'), 3200);
   }
   const saludar = texto => { if (innerWidth >= 900 && innerHeight > 500) decir(texto); };   /* en el celular el globo taparía el texto: ahí solo habla si lo tocan */
@@ -124,14 +137,19 @@
     x += Math.sign(falta) * avance; colocar();
     cuadro = requestAnimationFrame(paso);
   }
-  function correr(a, fin = null) {
+  function correr(a, fin = null, ahi = false) {   /* ahi: hasta ese punto aunque tape algo (nunca a medias sobre la camita); después, volver() */
     if (oculto) return;
-    destino = sitio(a); alLlegar = fin;
+    clearTimeout(vuelve); destino = !ahi ? sitio(a) : pisaCama(limite(a)) ? xCama() : limite(a); alLlegar = fin;
     if (quieto) { x = destino; colocar(); return llegar(); }
     if (Math.abs(destino - x) < 6) { x = destino; colocar(); return llegar(); }
     voltear(destino > x ? 1 : -1); estado('corriendo');
     if (!cuadro) { antes = ahora(); velocidad = 60; fase = .5; cuadro = requestAnimationFrame(paso); }
   }
+
+  /* un momento después se corre al hueco más cercano */
+  const volver = () => { clearTimeout(vuelve); vuelve = setTimeout(() => { if (!cuadro && !dormido && !vuelo && !oculto) mimando() ? volver() : correr(x); }, 1100); };
+  /* una carrera hasta la otra punta */
+  const vuelta = (fin = () => {}) => correr(x + ancho() / 2 > pantalla() / 2 ? 4 : pantalla(), () => { fin(); volver(); }, true);
 
   /* ---------- siesta ---------- */
   const acostar = () => { if (enBoca) dejar(); dormido = true; voltear(1); estado('dormido'); decir('z z z'); };
@@ -164,7 +182,7 @@
     if (pisaCama(hasta + juguete.offsetWidth / 2 - ancho() / 2)) { hasta = cama.offsetLeft + (cama.offsetWidth - juguete.offsetWidth) / 2; juguete.classList.add('en-cama'); }
     juguete.style.left = hasta + 'px';
     decir(t('z.voy'));
-    const recoger = () => { vuelo = null; correr(juguete.offsetLeft + juguete.offsetWidth / 2 - ancho() / 2, () => { boca(true); decir(t('z.tengo')); despierta(); }); };
+    const recoger = () => { vuelo = null; correr(juguete.offsetLeft + juguete.offsetWidth / 2 - ancho() / 2, () => { boca(true); decir(t('z.tengo')); despierta(); volver(); }, true); };
     if (quieto) return recoger();
     vuelo = juguete.animate([
       {transform: `translate(${desde - hasta}px,-70px) rotate(0)`},
@@ -280,7 +298,7 @@
     },
     correr: () => {
       siesta = false; despierta();
-      correr(x + ancho() / 2 > pantalla() / 2 ? 20 : pantalla(), () => decir(t('z.carrera')));
+      vuelta(() => decir(t('z.carrera')));
       decir(t('z.correr'));
     },
     siesta: () => {
@@ -299,6 +317,7 @@
   addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { cerrarMenu(); rayo.focus({preventScroll: true}); } });
   addEventListener('hashchange', cerrarMenu);
   /* al cambiar de idioma se retraducen los textos de Zeus */
+  addEventListener('zeus', e => { if (!oculto) { if (!siesta) despierta(); decir(e.detail); gesto('celebra', 3500); } });   /* extras.js y lectura.js: celebra un reto o la flag */
   addEventListener('idioma', () => {
     cerrarMenu();
     boton.setAttribute('aria-label', t('z.cuerpo')); n.querySelector('.ocultar').setAttribute('aria-label', t('z.ocultar'));
@@ -332,14 +351,24 @@
   }, {passive: true});
   addEventListener('keydown', despierta);
 
+  /* con menos de 1100 px no hay márgenes: fuera del inicio solo aparece al final, en el espacio que le guarda el pie */
+  const cierre = document.querySelector('footer p:last-child');
+  function hayLugar() {
+    const si = innerWidth >= 1100 || enInicio() || innerHeight - cierre.getBoundingClientRect().bottom > 170;
+    if (document.body.classList.toggle('sin-sitio', !si) && !menu.hidden) cerrarMenu();
+  }
+  addEventListener('scroll', hayLugar, {passive: true}); addEventListener('resize', hayLugar);
+  /* cada página deja huecos distintos */
+  addEventListener('pagina', () => { hayLugar(); if (!leyendo && !cuadro && !dormido && !vuelo) correr(x); });
+
   /* de vez en cuando sale a correr solo */
   setInterval(() => {
-    if (!quieto && !siesta && !leyendo && menu.hidden && !dormido && !vuelo && !cuadro && !mimando() && !document.hidden && Math.random() < .5) correr(Math.random() * pantalla());
+    if (!quieto && !siesta && !leyendo && menu.hidden && !dormido && !vuelo && !cuadro && !mimando() && !document.hidden && Math.random() < .25) vuelta();
   }, 9000);
 
   /* gestos sueltos mientras está sentado; con la zanahoria en la boca no jadea ni bosteza */
   const GESTOS = {'g-ladea': 1700, 'g-ladea-2': 1700, 'g-jadea': 1700, 'g-oreja': 1000, 'g-cola': 1700, 'g-olfatea': 1500, 'g-bosteza': 1300, 'g-sacude': 620};
-  function gesto(g, dura) { if (quieto) return; n.classList.add(g); setTimeout(() => n.classList.remove(g), dura); }
+  function gesto(g, dura) { if (quieto && g !== 'celebra') return; n.classList.add(g); setTimeout(() => n.classList.remove(g), dura); }
   setInterval(() => {
     if (quieto || oculto || document.hidden || n.dataset.estado !== 'sentado' || mimando()) return;
     const g = azar(Object.keys(GESTOS).filter(k => !enBoca || k !== 'g-jadea' && k !== 'g-bosteza')); gesto(g, GESTOS[g]);
@@ -347,7 +376,7 @@
 
   /* dentro de un writeup duerme en su camita para no tapar el texto; al salir despierta */
   function modoLectura(yaAcostado) {
-    const era = leyendo; leyendo = B4.posts.some(p => location.hash.replace(/^#\/?/, '') === 'post/' + p.id);
+    const era = leyendo; leyendo = B4.posts.some(p => location.hash.replace(/^#\/?/, '').split('/').slice(0, 2).join('/') === 'post/' + p.id);
     document.body.classList.toggle('leyendo', leyendo);
     if (leyendo && !era && !siesta && !oculto) {
       if (vuelo) { vuelo.cancel(); vuelo = null; }
@@ -378,5 +407,5 @@
   x = sitio(innerWidth * .72); estado('sentado'); boca(true); colocar(); alCambiarPagina();
   let guardado; try { guardado = localStorage.getItem('zeus'); } catch {}
   if (guardado === 'no') mostrar(false); else despierta();
-  modoLectura(true);
+  modoLectura(true); hayLugar(); setTimeout(() => document.body.classList.add('con-zeus'), 500);
 })();

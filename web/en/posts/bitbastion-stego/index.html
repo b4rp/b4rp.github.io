@@ -1,0 +1,631 @@
+<!doctype html>
+<html lang="en" data-tema="oscuro">
+<head>
+<meta charset="utf-8"><base href="/"><script>history.replaceState(null, "", '/?lang=en#/post/stego'); document.querySelector("base").remove()</script><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BitBastion CTF — Stego | b4rp</title>
+<meta name="description" content="Technical writeup of the Stego category of the BitBastion CTF: EXIF metadata, almost invisible text, concatenated files, LSB with numpy, STFT spectrograms, Unicode variation selectors, the alpha channel and whitespace steganography, PNG chunks, WAV metadata and zero-width characters.">
+<meta property="og:type" content="article"><meta property="og:site_name" content="b4rp"><meta property="og:title" content="BitBastion CTF — Stego"><meta property="og:description" content="Technical writeup of the Stego category of the BitBastion CTF: EXIF metadata, almost invisible text, concatenated files, LSB with numpy, STFT spectrograms, Unicode variation selectors, the alpha channel and whitespace steganography, PNG chunks, WAV metadata and zero-width characters.">
+<meta property="og:url" content="https://b4rp.github.io/en/posts/bitbastion-stego/"><meta property="og:image" content="https://b4rp.github.io/contenido/img/bitbastion/en/stego.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://b4rp.github.io/en/posts/bitbastion-stego/">
+<link rel="alternate" hreflang="es" href="https://b4rp.github.io/posts/bitbastion-stego/"><link rel="alternate" hreflang="en" href="https://b4rp.github.io/en/posts/bitbastion-stego/"><link rel="alternate" hreflang="x-default" href="https://b4rp.github.io/posts/bitbastion-stego/">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "BitBastion CTF — Stego", "description": "Technical writeup of the Stego category of the BitBastion CTF: EXIF metadata, almost invisible text, concatenated files, LSB with numpy, STFT spectrograms, Unicode variation selectors, the alpha channel and whitespace steganography, PNG chunks, WAV metadata and zero-width characters.", "inLanguage": "en", "datePublished": "2026-12-09T08:05:00-03:00", "image": "https://b4rp.github.io/contenido/img/bitbastion/en/stego.png", "url": "https://b4rp.github.io/en/posts/bitbastion-stego/", "keywords": ["exif", "binwalk", "lsb", "bit-plane", "spectrogram", "stft", "unicode", "whitespace"], "author": {"@type": "Person", "name": "b4rp", "url": "https://b4rp.github.io/"}}</script>
+<link rel="alternate" type="application/atom+xml" title="b4rp" href="feed.xml">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" type="image/svg+xml" href="icono.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Space+Grotesk:wght@700&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="estilo.css?v=90">
+<link rel="stylesheet" href="extras.css?v=90">
+</head>
+<body>
+<canvas id="fondo" aria-hidden="true"></canvas>
+<div id="progreso" aria-hidden="true"></div>
+<header class="barra-sup"><div>
+  <a class="logo" href="#/"><i class="logo-ico" aria-hidden="true"><svg viewBox="0 0 48 48" width="38" height="38"><path fill="#2b2b31" stroke="var(--texto)" stroke-width="1.8" stroke-linejoin="round" d="M24 2C11.5 2 5.5 12.5 5.5 25c0 5 .5 8-2.5 13.5C8.5 44 15 46 24 46s15.5-2 21-7.5C42 33 42.5 30 42.5 25 42.5 12.5 36.5 2 24 2Z"/><path fill="#0b0b0d" d="M24 5.5C14 5.5 9 13.5 9 23.5c0 9 5.5 20 15 20s15-11 15-20c0-10-5-18-15-18Z"/><path fill="#e31e24" d="M24 7.5C15.5 7.5 11 14 11 22.5c0 5.5 1.4 9.8 4.3 13.2 2.6 3 5 5.8 8.7 5.8s6.1-2.8 8.7-5.8C35.6 32.3 37 28 37 22.5 37 14 32.5 7.5 24 7.5Z"/><path fill="#120203" d="M23.3 29.2C21 24.6 15.7 23.4 11.7 17c-1.7 5.8-.9 13 3.8 17.2 3.3-.6 6.4-2.2 7.8-5Z"/><path class="mirada" fill="#fff" d="M20.7 28.6c-1.7-2.7-5.2-3.9-7.3-7-.8 2.7-.3 7.6 2.7 10 1.9.2 4.3-.9 4.6-3Z"/><g transform="translate(48 0) scale(-1 1)"><path fill="#120203" d="M23.3 29.2C21 24.6 15.7 23.4 11.7 17c-1.7 5.8-.9 13 3.8 17.2 3.3-.6 6.4-2.2 7.8-5Z"/><path class="mirada" fill="#fff" d="M20.7 28.6c-1.7-2.7-5.2-3.9-7.3-7-.8 2.7-.3 7.6 2.7 10 1.9.2 4.3-.9 4.6-3Z"/></g></svg></i>b4rp</a>
+  <button id="menu" type="button" data-ia="menu" aria-label="Menú" aria-expanded="false"><i data-icono="menu"></i></button>
+  <nav id="nav"><a href="#/blog" data-i="nav.blog">Writeups</a><a href="#/proyectos" data-i="nav.proyectos">Proyectos</a><a href="#/about" data-i="nav.about">About</a></nav>
+  <button id="buscador" type="button" data-ia="buscar todo" aria-label="Buscar en todo el sitio" aria-haspopup="dialog"><i data-icono="lupa"></i><kbd>Ctrl K</kbd></button>
+  <button id="idioma" type="button" data-ia="idioma" aria-label="Cambiar idioma"><b data-l="es">ES</b><b data-l="en">EN</b></button>
+  <button id="tema" type="button" role="switch" data-ia="tema" aria-label="Cambiar tema" aria-checked="true"></button>
+</div></header>
+
+<div id="vista"><main class="pagina lectura"><div class="texto"><h1>BitBastion CTF — Stego</h1><p class="entrada">Technical writeup of the Stego category of the BitBastion CTF: EXIF metadata, almost invisible text, concatenated files, LSB with numpy, STFT spectrograms, Unicode variation selectors, the alpha channel and whitespace steganography, PNG chunks, WAV metadata and zero-width characters.</p><div class="cuerpo"><blockquote class="prompt-info">
+  <p>Writeups of the <strong>Stego</strong> category of the <strong>BitBastion CTF</strong>. Steganography is the art of hiding information <em>in plain sight</em>: the data is there, just in a place where nobody looks. Each challenge looks into a different “place where nobody looks”: metadata, low bits, the alpha channel, the frequency domain, Unicode, whitespace.</p>
+</blockquote>
+
+<blockquote class="prompt-tip">
+  <p>The files for these challenges are in the public repository <a target="_blank" rel="noopener" href="https://github.com/b4rp/bitbastionctf"><code>b4rp/bitbastionctf</code></a>, in the <code>ediciones/2026-2/stego/</code> folder. Clone it to run them on your own machine and solve them yourself (no flags or solutions there: those are here, in the writeup).</p>
+</blockquote>
+
+<h2 id="s-contents">Contents</h2>
+
+<div class="tabla"><table>
+  <thead>
+    <tr>
+      <th style="text-align: left">#</th>
+      <th style="text-align: left">Challenge</th>
+      <th style="text-align: left">Difficulty</th>
+      <th style="text-align: left">Points</th>
+      <th style="text-align: left">Where it hides</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: left">01</td>
+      <td style="text-align: left">Metadatos (Metadata)</td>
+      <td style="text-align: left">Easy</td>
+      <td style="text-align: left">50</td>
+      <td style="text-align: left">EXIF / PNG chunks</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">02</td>
+      <td style="text-align: left">Casi invisible (Almost Invisible)</td>
+      <td style="text-align: left">Easy</td>
+      <td style="text-align: left">50</td>
+      <td style="text-align: left">Color almost identical to the background</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">03</td>
+      <td style="text-align: left">Matrioska (Matryoshka)</td>
+      <td style="text-align: left">Easy</td>
+      <td style="text-align: left">50</td>
+      <td style="text-align: left">Concatenated file</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">04</td>
+      <td style="text-align: left">El bit menos importante (The Least Important Bit)</td>
+      <td style="text-align: left">Hard</td>
+      <td style="text-align: left">150</td>
+      <td style="text-align: left">LSB of each pixel</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">05</td>
+      <td style="text-align: left">Espectro (Spectrum)</td>
+      <td style="text-align: left">Hard</td>
+      <td style="text-align: left">150</td>
+      <td style="text-align: left">Audio spectrogram</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">06</td>
+      <td style="text-align: left">Emoji con equipaje (Emoji with Baggage)</td>
+      <td style="text-align: left">Hard</td>
+      <td style="text-align: left">150</td>
+      <td style="text-align: left">Unicode variation selectors</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">07</td>
+      <td style="text-align: left">Transparencia (Transparency)</td>
+      <td style="text-align: left">Medium</td>
+      <td style="text-align: left">100</td>
+      <td style="text-align: left">Alpha channel</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">08</td>
+      <td style="text-align: left">Acta en blanco (Blank Minutes)</td>
+      <td style="text-align: left">Hard</td>
+      <td style="text-align: left">150</td>
+      <td style="text-align: left">Spaces vs. tabs at the end of each line</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">09</td>
+      <td style="text-align: left">Capítulo extra (Bonus Chapter)</td>
+      <td style="text-align: left">Medium</td>
+      <td style="text-align: left">100</td>
+      <td style="text-align: left">Custom PNG chunk</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">10</td>
+      <td style="text-align: left">Nota de voz (Voice Note)</td>
+      <td style="text-align: left">Medium</td>
+      <td style="text-align: left">100</td>
+      <td style="text-align: left">WAV metadata (LIST/INFO chunk)</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">11</td>
+      <td style="text-align: left">Chat sospechoso (Suspicious Chat)</td>
+      <td style="text-align: left">Easy</td>
+      <td style="text-align: left">50</td>
+      <td style="text-align: left">Zero-width Unicode</td>
+    </tr>
+  </tbody>
+</table></div>
+
+<hr />
+
+<h2 id="s-01--metadatos-metadata-50-pts">01 — Metadatos (Metadata) (50 pts)</h2>
+
+<blockquote>
+  <p><em>A picture is worth a thousand words… and sometimes it carries words you can’t see.</em></p>
+</blockquote>
+
+<p>File: <code>castillo.png</code>. Images carry metadata (author, camera, comments, GPS). The go-to tool is <strong>exiftool</strong>:</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>exiftool castillo.png
+</code></pre></div></div>
+
+<p>Among the fields there is a comment with the flag. If you only want the embedded text:</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c"># Show only comment/description fields.</span>
+exiftool <span class="nt">-Comment</span> <span class="nt">-ImageDescription</span> <span class="nt">-UserComment</span> castillo.png
+
+<span class="c"># Alternative without exiftool: extract printable strings.</span>
+strings <span class="nt">-n</span> 8 castillo.png | <span class="nb">grep</span> <span class="nt">-i</span> bitbastion
+</code></pre></div></div>
+
+<h3 id="s-flag">Flag</h3>
+
+<pre><code class="language-text">BitBastion{m3t4d4t0s_ch1sm0s0s}
+</code></pre>
+
+<blockquote class="prompt-warning">
+  <p><strong>Mitigation:</strong> clean an image before publishing it. <code>exiftool -all= foto.jpg</code> deletes all the metadata. It is an OSINT classic: photos with GPS data that give away where someone lives.</p>
+</blockquote>
+
+<hr />
+
+<h2 id="s-02--casi-invisible-almost-invisible-50-pts">02 — Casi invisible (Almost Invisible) (50 pts)</h2>
+
+<blockquote>
+  <p><em>This image looks empty… but the designer picked a color slightly different from the background.</em></p>
+</blockquote>
+
+<p>File: <code>lienzo.png</code>. The text is painted in a color almost identical to the background (for example <code>#FEFEFE</code> on <code>#FFFFFF</code>): a difference of 1 out of 255, which the eye can’t pick up but silicon can.</p>
+
+<h3 id="s-by-eye">By eye</h3>
+
+<p>Open it in GIMP/Photoshop and push <strong>levels/contrast</strong> to the maximum, or upload it to <a target="_blank" rel="noopener" href="https://www.aperisolve.com">aperisolve.com</a> and look at the <em>bit planes</em>.</p>
+
+<h3 id="s-with-code">With code</h3>
+
+<p>Normalize: take the minimum to 0 and the maximum to 255. What used to differ by 1 will now differ by 255 → the text jumps out.</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kn">import</span> <span class="n">numpy</span> <span class="k">as</span> <span class="n">np</span>
+<span class="kn">from</span> <span class="n">PIL</span> <span class="kn">import</span> <span class="n">Image</span>
+
+<span class="n">img</span> <span class="o">=</span> <span class="n">np</span><span class="p">.</span><span class="nf">array</span><span class="p">(</span><span class="n">Image</span><span class="p">.</span><span class="nf">open</span><span class="p">(</span><span class="sh">"</span><span class="s">lienzo.png</span><span class="sh">"</span><span class="p">).</span><span class="nf">convert</span><span class="p">(</span><span class="sh">"</span><span class="s">L</span><span class="sh">"</span><span class="p">)).</span><span class="nf">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span>
+
+<span class="c1"># Stretch the real range [min, max] to [0, 255].
+</span><span class="n">img</span> <span class="o">=</span> <span class="p">(</span><span class="n">img</span> <span class="o">-</span> <span class="n">img</span><span class="p">.</span><span class="nf">min</span><span class="p">())</span> <span class="o">/</span> <span class="p">(</span><span class="n">img</span><span class="p">.</span><span class="nf">max</span><span class="p">()</span> <span class="o">-</span> <span class="n">img</span><span class="p">.</span><span class="nf">min</span><span class="p">())</span> <span class="o">*</span> <span class="mi">255</span>
+<span class="n">Image</span><span class="p">.</span><span class="nf">fromarray</span><span class="p">(</span><span class="n">img</span><span class="p">.</span><span class="nf">astype</span><span class="p">(</span><span class="n">np</span><span class="p">.</span><span class="n">uint8</span><span class="p">)).</span><span class="nf">save</span><span class="p">(</span><span class="sh">"</span><span class="s">revelada.png</span><span class="sh">"</span><span class="p">)</span>
+<span class="nf">print</span><span class="p">(</span><span class="sh">"</span><span class="s">Mira revelada.png</span><span class="sh">"</span><span class="p">)</span>
+</code></pre></div></div>
+
+<h3 id="s-flag-1">Flag</h3>
+
+<pre><code class="language-text">BitBastion{CASI_INVISIBLE}
+</code></pre>
+
+<hr />
+
+<h2 id="s-03--matrioska-matryoshka-50-pts">03 — Matrioska (Matryoshka) (50 pts)</h2>
+
+<blockquote>
+  <p><em>This image is quite a bit bigger than it should be…</em></p>
+</blockquote>
+
+<p>File: <code>matrioska.png</code>. An unusual size is the sign of a <strong>concatenated</strong> file: many parsers read a PNG up to its <code>IEND</code> chunk and ignore whatever comes after it, so you can “glue” a ZIP (or another file) to the end.</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c"># 1) binwalk looks for signatures of known files inside the binary.</span>
+binwalk matrioska.png
+<span class="c"># ...  Zip archive data, ...</span>
+
+<span class="c"># 2) Extract everything it finds.</span>
+binwalk <span class="nt">-e</span> matrioska.png
+<span class="c"># or, if it is a ZIP glued to the end, directly:</span>
+unzip matrioska.png
+</code></pre></div></div>
+
+<p>If <code>binwalk</code> isn’t at hand, <code>foremost matrioska.png</code> does <em>file carving</em> by signatures, and on Windows you just rename it to <code>.zip</code> and open it (a ZIP is indexed by its central directory, which goes at the end of the file).</p>
+
+<h3 id="s-flag-2">Flag</h3>
+
+<pre><code class="language-text">BitBastion{4rch1v0_d3ntr0_d3_4rch1v0}
+</code></pre>
+
+<hr />
+
+<h2 id="s-04--el-bit-menos-importante-the-least-important-bit-150-pts">04 — El bit menos importante (The Least Important Bit) (150 pts)</h2>
+
+<blockquote>
+  <p><em>Two images identical at first glance. But each pixel keeps a secret in its most insignificant bit.</em></p>
+</blockquote>
+
+<p>File: <code>estandarte.png</code>. This is <strong>LSB (Least Significant Bit)</strong>: changing the lowest bit of each color channel alters the value by ±1, which is imperceptible, but makes it possible to store one bit per channel. The message is rebuilt by reading those bits in order.</p>
+
+<h3 id="s-quick-detection">Quick detection</h3>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c"># zsteg tries dozens of LSB configurations automatically (PNG/BMP).</span>
+zsteg estandarte.png
+zsteg <span class="nt">-a</span> estandarte.png   <span class="c"># aggressive mode, all combinations</span>
+</code></pre></div></div>
+
+<h3 id="s-extraction-with-numpy-understanding-it-bit-by-bit">Extraction with numpy (understanding it bit by bit)</h3>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kn">import</span> <span class="n">numpy</span> <span class="k">as</span> <span class="n">np</span>
+<span class="kn">from</span> <span class="n">PIL</span> <span class="kn">import</span> <span class="n">Image</span>
+
+<span class="c1"># 1) Load the image as RGB and flatten it to a vector of components [R,G,B,R,G,B,...].
+</span><span class="n">px</span> <span class="o">=</span> <span class="n">np</span><span class="p">.</span><span class="nf">array</span><span class="p">(</span><span class="n">Image</span><span class="p">.</span><span class="nf">open</span><span class="p">(</span><span class="sh">"</span><span class="s">estandarte.png</span><span class="sh">"</span><span class="p">).</span><span class="nf">convert</span><span class="p">(</span><span class="sh">"</span><span class="s">RGB</span><span class="sh">"</span><span class="p">)).</span><span class="nf">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+
+<span class="c1"># 2) Keep the LSB of each component (&amp; 1) for the first 4096 components.
+#    4096 bits / 8 = 512 bytes, enough for the flag.
+</span><span class="n">bits_lsb</span> <span class="o">=</span> <span class="n">px</span><span class="p">[:</span><span class="mi">4096</span><span class="p">]</span> <span class="o">&amp;</span> <span class="mi">1</span>
+
+<span class="c1"># 3) np.packbits joins every 8 bits into a byte (left to right).
+</span><span class="n">datos</span> <span class="o">=</span> <span class="n">np</span><span class="p">.</span><span class="nf">packbits</span><span class="p">(</span><span class="n">bits_lsb</span><span class="p">).</span><span class="nf">tobytes</span><span class="p">()</span>
+
+<span class="c1"># 4) The message ends with a null byte; keep what comes before it.
+</span><span class="nf">print</span><span class="p">(</span><span class="n">datos</span><span class="p">.</span><span class="nf">split</span><span class="p">(</span><span class="sa">b</span><span class="sh">"</span><span class="se">\x00</span><span class="sh">"</span><span class="p">)[</span><span class="mi">0</span><span class="p">].</span><span class="nf">decode</span><span class="p">())</span>
+</code></pre></div></div>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>python solve.py
+<span class="c"># BitBastion{3l_b1t_m3n0s_s1gn1f1c4t1v0}</span>
+</code></pre></div></div>
+
+<h3 id="s-flag-3">Flag</h3>
+
+<pre><code class="language-text">BitBastion{3l_b1t_m3n0s_s1gn1f1c4t1v0}
+</code></pre>
+
+<blockquote class="prompt-tip">
+  <p>The order matters: here the bits were read in numpy’s natural order (row by row, channel by channel, MSB-first within the byte). If the challenge used another order (per channel, or LSB-first), <code>packbits</code> would need adjusting. That is why <code>zsteg</code> tries so many variants.</p>
+</blockquote>
+
+<hr />
+
+<h2 id="s-05--espectro-spectrum-150-pts">05 — Espectro (Spectrum) (150 pts)</h2>
+
+<blockquote>
+  <p><em>The message “looks” better than it sounds.</em></p>
+</blockquote>
+
+<p>File: <code>pista.wav</code>. The flag is drawn in the <strong>spectrogram</strong>: a plot of frequency (Y axis) against time (X axis). If you “paint” letters in the frequency domain, playing the audio only gives you high-pitched noise, but viewing it as a spectrogram reveals the text.</p>
+
+<h3 id="s-by-eye-the-intended-way">By eye (the intended way)</h3>
+
+<p>Open it in <strong>Audacity</strong> (switch the track view to <em>Spectrogram</em>) or in <strong>Sonic Visualiser</strong>. The flag appears written in the high-frequency area.</p>
+
+<h3 id="s-computing-the-spectrogram-with-code-stft">Computing the spectrogram with code (STFT)</h3>
+
+<p>The mathematical tool is the <strong>STFT (Short-Time Fourier Transform)</strong>: split the signal into windows, apply a Hanning window to reduce spectral leakage, and compute the FFT of each piece. The magnitude of the FFT is the energy per frequency.</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="sh">"""</span><span class="s">Computes the spectrogram and saves it as an image. The flag is VISUAL.</span><span class="sh">"""</span>
+<span class="kn">import</span> <span class="n">wave</span>
+<span class="kn">import</span> <span class="n">numpy</span> <span class="k">as</span> <span class="n">np</span>
+<span class="kn">from</span> <span class="n">PIL</span> <span class="kn">import</span> <span class="n">Image</span>
+
+<span class="c1"># 1) Read the WAV samples as 16-bit integers (little-endian).
+</span><span class="k">with</span> <span class="n">wave</span><span class="p">.</span><span class="nf">open</span><span class="p">(</span><span class="sh">"</span><span class="s">pista.wav</span><span class="sh">"</span><span class="p">)</span> <span class="k">as</span> <span class="n">w</span><span class="p">:</span>
+    <span class="n">rate</span> <span class="o">=</span> <span class="n">w</span><span class="p">.</span><span class="nf">getframerate</span><span class="p">()</span>
+    <span class="n">x</span> <span class="o">=</span> <span class="n">np</span><span class="p">.</span><span class="nf">frombuffer</span><span class="p">(</span><span class="n">w</span><span class="p">.</span><span class="nf">readframes</span><span class="p">(</span><span class="n">w</span><span class="p">.</span><span class="nf">getnframes</span><span class="p">()),</span> <span class="sh">"</span><span class="s">&lt;i2</span><span class="sh">"</span><span class="p">).</span><span class="nf">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span>
+
+<span class="n">tam_ventana</span> <span class="o">=</span> <span class="mi">1024</span>   <span class="c1"># window size (frequency resolution)
+</span><span class="n">salto</span> <span class="o">=</span> <span class="mi">256</span>          <span class="c1"># hop between windows (time resolution)
+</span>
+<span class="c1"># 2) Split into overlapping windows and apply the Hanning window to each one.
+</span><span class="n">frames</span> <span class="o">=</span> <span class="n">np</span><span class="p">.</span><span class="nf">stack</span><span class="p">([</span><span class="n">x</span><span class="p">[</span><span class="n">i</span><span class="p">:</span><span class="n">i</span> <span class="o">+</span> <span class="n">tam_ventana</span><span class="p">]</span> <span class="o">*</span> <span class="n">np</span><span class="p">.</span><span class="nf">hanning</span><span class="p">(</span><span class="n">tam_ventana</span><span class="p">)</span>
+                    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nf">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nf">len</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="o">-</span> <span class="n">tam_ventana</span><span class="p">,</span> <span class="n">salto</span><span class="p">)])</span>
+
+<span class="c1"># 3) Real FFT of each window -&gt; magnitude; .T to put frequency on the vertical axis,
+#    [::-1] so that high frequencies are at the top (as in Audacity).
+</span><span class="n">spec</span> <span class="o">=</span> <span class="n">np</span><span class="p">.</span><span class="nf">abs</span><span class="p">(</span><span class="n">np</span><span class="p">.</span><span class="n">fft</span><span class="p">.</span><span class="nf">rfft</span><span class="p">(</span><span class="n">frames</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)).</span><span class="n">T</span><span class="p">[::</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+
+<span class="c1"># 4) Convert to decibels and normalize to [0,1] with 60 dB of dynamic range.
+</span><span class="n">spec</span> <span class="o">=</span> <span class="mi">20</span> <span class="o">*</span> <span class="n">np</span><span class="p">.</span><span class="nf">log10</span><span class="p">(</span><span class="n">spec</span> <span class="o">+</span> <span class="mf">1e-6</span><span class="p">)</span>
+<span class="n">spec</span> <span class="o">=</span> <span class="n">np</span><span class="p">.</span><span class="nf">clip</span><span class="p">((</span><span class="n">spec</span> <span class="o">-</span> <span class="n">spec</span><span class="p">.</span><span class="nf">max</span><span class="p">()</span> <span class="o">+</span> <span class="mi">60</span><span class="p">)</span> <span class="o">/</span> <span class="mi">60</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+
+<span class="c1"># 5) Save as PNG (rescaled so it is easy to read).
+</span><span class="n">img</span> <span class="o">=</span> <span class="n">Image</span><span class="p">.</span><span class="nf">fromarray</span><span class="p">((</span><span class="n">spec</span> <span class="o">*</span> <span class="mi">255</span><span class="p">).</span><span class="nf">astype</span><span class="p">(</span><span class="n">np</span><span class="p">.</span><span class="n">uint8</span><span class="p">))</span>
+<span class="n">img</span> <span class="o">=</span> <span class="n">img</span><span class="p">.</span><span class="nf">resize</span><span class="p">((</span><span class="n">spec</span><span class="p">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">*</span> <span class="mi">2</span><span class="p">,</span> <span class="n">spec</span><span class="p">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">//</span> <span class="mi">2</span><span class="p">))</span>
+<span class="n">img</span><span class="p">.</span><span class="nf">save</span><span class="p">(</span><span class="sh">"</span><span class="s">espectrograma.png</span><span class="sh">"</span><span class="p">)</span>
+<span class="nf">print</span><span class="p">(</span><span class="sh">"</span><span class="s">Mira espectrograma.png</span><span class="sh">"</span><span class="p">)</span>
+</code></pre></div></div>
+
+<p>Open <code>espectrograma.png</code>: the flag is written in the high frequencies.</p>
+
+<h3 id="s-flag-4">Flag</h3>
+
+<pre><code class="language-text">BitBastion{MIRA_EL_SONIDO}
+</code></pre>
+
+<blockquote class="prompt-tip">
+  <p>The key parameter is the trade-off between <code>tam_ventana</code> (frequency resolution) and <code>salto</code> (time resolution): it is the time-frequency uncertainty principle. Large windows → you see the frequencies well but not when they happen, and vice versa.</p>
+</blockquote>
+
+<hr />
+
+<h2 id="s-06--emoji-con-equipaje-emoji-with-baggage-150-pts">06 — Emoji con equipaje (Emoji with Baggage) (150 pts)</h2>
+
+<blockquote>
+  <p><em>A chat full of emojis… except that the file is much bigger than a few lines of text should be.</em></p>
+</blockquote>
+
+<p>File: <code>chat.txt</code>. The extra size comes from invisible characters: Unicode <strong>Variation Selectors</strong>. There are two ranges:</p>
+
+<ul>
+  <li><code>U+FE00</code>–<code>U+FE0F</code> → 16 selectors.</li>
+  <li><code>U+E0100</code>–<code>U+E01EF</code> → 240 selectors.</li>
+</ul>
+
+<p>Together they are <strong>256</strong>: exactly one byte each. They attach to a “real” emoji without changing how it looks, but they can be read in sequence as hidden data. It is a real technique for <em>smuggling</em> data in plain text.</p>
+
+<h3 id="s-reconnaissance">Reconnaissance</h3>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1"># Each line holds more characters than you can see -&gt; some are invisible.
+</span><span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">linea</span> <span class="ow">in</span> <span class="nf">enumerate</span><span class="p">(</span><span class="nf">open</span><span class="p">(</span><span class="sh">"</span><span class="s">chat.txt</span><span class="sh">"</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="sh">"</span><span class="s">utf-8</span><span class="sh">"</span><span class="p">)):</span>
+    <span class="nf">print</span><span class="p">(</span><span class="n">i</span><span class="p">,</span> <span class="nf">len</span><span class="p">(</span><span class="n">linea</span><span class="p">.</span><span class="nf">rstrip</span><span class="p">(</span><span class="sh">"</span><span class="se">\n</span><span class="sh">"</span><span class="p">)))</span>
+</code></pre></div></div>
+
+<h3 id="s-extraction">Extraction</h3>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="sh">"""</span><span class="s">Collects the variation selectors in chat.txt, turns them into bytes and searches for the flag.</span><span class="sh">"""</span>
+<span class="kn">import</span> <span class="n">re</span>
+
+<span class="n">texto</span> <span class="o">=</span> <span class="nf">open</span><span class="p">(</span><span class="sh">"</span><span class="s">chat.txt</span><span class="sh">"</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="sh">"</span><span class="s">utf-8</span><span class="sh">"</span><span class="p">).</span><span class="nf">read</span><span class="p">()</span>
+
+<span class="n">datos</span> <span class="o">=</span> <span class="nf">bytearray</span><span class="p">()</span>
+<span class="k">for</span> <span class="n">ch</span> <span class="ow">in</span> <span class="n">texto</span><span class="p">:</span>
+    <span class="n">c</span> <span class="o">=</span> <span class="nf">ord</span><span class="p">(</span><span class="n">ch</span><span class="p">)</span>
+    <span class="k">if</span> <span class="mh">0xFE00</span> <span class="o">&lt;=</span> <span class="n">c</span> <span class="o">&lt;=</span> <span class="mh">0xFE0F</span><span class="p">:</span>            <span class="c1"># first range -&gt; 0..15
+</span>        <span class="n">datos</span><span class="p">.</span><span class="nf">append</span><span class="p">(</span><span class="n">c</span> <span class="o">-</span> <span class="mh">0xFE00</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="mh">0xE0100</span> <span class="o">&lt;=</span> <span class="n">c</span> <span class="o">&lt;=</span> <span class="mh">0xE01EF</span><span class="p">:</span>        <span class="c1"># second range -&gt; 16..255
+</span>        <span class="n">datos</span><span class="p">.</span><span class="nf">append</span><span class="p">(</span><span class="n">c</span> <span class="o">-</span> <span class="mh">0xE0100</span> <span class="o">+</span> <span class="mi">16</span><span class="p">)</span>
+
+<span class="nf">print</span><span class="p">(</span><span class="n">re</span><span class="p">.</span><span class="nf">search</span><span class="p">(</span><span class="sa">r</span><span class="sh">"</span><span class="s">BitBastion\{[^}]+\}</span><span class="sh">"</span><span class="p">,</span> <span class="n">datos</span><span class="p">.</span><span class="nf">decode</span><span class="p">(</span><span class="sh">"</span><span class="s">utf-8</span><span class="sh">"</span><span class="p">)).</span><span class="nf">group</span><span class="p">(</span><span class="mi">0</span><span class="p">))</span>
+</code></pre></div></div>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>python solve.py
+<span class="c"># BitBastion{EMOJI_CON_EQUIPAJE}</span>
+</code></pre></div></div>
+
+<h3 id="s-flag-5">Flag</h3>
+
+<pre><code class="language-text">BitBastion{EMOJI_CON_EQUIPAJE}
+</code></pre>
+
+<blockquote class="prompt-tip">
+  <p>This same family of invisible characters (variation selectors, <code>U+E0000</code> <em>tags</em>, <em>zero-width joiners</em>) is what some watermarks for AI-generated text use today. Knowing how to detect them is useful for much more than a CTF.</p>
+</blockquote>
+
+<hr />
+
+<h2 id="s-07--transparencia-transparency-100-pts">07 — Transparencia (Transparency) (100 pts)</h2>
+
+<blockquote>
+  <p><em>The poster looks perfectly normal. Nobody ever checks the channel you can’t see.</em></p>
+</blockquote>
+
+<p>File: <code>cartel.png</code>. An RGBA PNG has four channels: red, green, blue and <strong>alpha</strong> (transparency). Since alpha doesn’t affect the visible color as long as it is 255 (opaque), data can be hidden there.</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kn">import</span> <span class="n">numpy</span> <span class="k">as</span> <span class="n">np</span>
+<span class="kn">from</span> <span class="n">PIL</span> <span class="kn">import</span> <span class="n">Image</span>
+
+<span class="c1"># 1) Load as RGBA and keep the alpha channel (index 3).
+</span><span class="n">arr</span> <span class="o">=</span> <span class="n">np</span><span class="p">.</span><span class="nf">array</span><span class="p">(</span><span class="n">Image</span><span class="p">.</span><span class="nf">open</span><span class="p">(</span><span class="sh">"</span><span class="s">cartel.png</span><span class="sh">"</span><span class="p">).</span><span class="nf">convert</span><span class="p">(</span><span class="sh">"</span><span class="s">RGBA</span><span class="sh">"</span><span class="p">))</span>
+<span class="n">alfa</span> <span class="o">=</span> <span class="n">arr</span><span class="p">[:,</span> <span class="p">:,</span> <span class="mi">3</span><span class="p">]</span>
+
+<span class="c1"># 2) In row 40, the pixels with alpha != 255 carry the bytes of the flag.
+</span><span class="n">fila</span> <span class="o">=</span> <span class="n">np</span><span class="p">.</span><span class="nf">where</span><span class="p">(</span><span class="n">alfa</span><span class="p">[</span><span class="mi">40</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">255</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+
+<span class="c1"># 3) Rebuild the bytes between the first and the last "non-opaque" pixel.
+</span><span class="nf">print</span><span class="p">(</span><span class="nf">bytes</span><span class="p">(</span><span class="n">alfa</span><span class="p">[</span><span class="mi">40</span><span class="p">,</span> <span class="n">fila</span><span class="p">[</span><span class="mi">0</span><span class="p">]:</span><span class="n">fila</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]).</span><span class="nf">decode</span><span class="p">())</span>
+</code></pre></div></div>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>python solve.py
+<span class="c"># BitBastion{3l_c4n4l_4lf4_t4mb13n_gu4rd4}</span>
+</code></pre></div></div>
+
+<p>To explore it visually, you can also split the channels in GIMP (<em>Colors → Components → Decompose</em>) and look only at the alpha channel, or use <code>aperisolve.com</code>.</p>
+
+<h3 id="s-flag-6">Flag</h3>
+
+<pre><code class="language-text">BitBastion{3l_c4n4l_4lf4_t4mb13n_gu4rd4}
+</code></pre>
+
+<hr />
+
+<h2 id="s-08--acta-en-blanco-blank-minutes-150-pts">08 — Acta en blanco (Blank Minutes) (150 pts)</h2>
+
+<blockquote>
+  <p><em>The meeting minutes look boring… at first glance.</em></p>
+</blockquote>
+
+<p>File: <code>acta.txt</code>. The secret is in the <strong>whitespace at the end of each line</strong>: a mix of invisible spaces and tabs. It is the technique of the classic <em>snow</em> (whitespace steganography). Each line encodes one byte: 8 trailing characters where <strong>tab = 1</strong> and <strong>space = 0</strong>.</p>
+
+<h3 id="s-reconnaissance-1">Reconnaissance</h3>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c"># cat -A marks line endings ($) and tabs (^I), and makes the whitespace visible.</span>
+<span class="nb">cat</span> <span class="nt">-A</span> acta.txt | <span class="nb">head</span>
+</code></pre></div></div>
+
+<p>In VS Code: enable <em>Render Whitespace: all</em>. You will see that each line ends in a different pattern of dots (spaces) and arrows (tabs).</p>
+
+<h3 id="s-extraction-1">Extraction</h3>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1"># Read the lines (skipping the first one, which is just decoration).
+</span><span class="n">lineas</span> <span class="o">=</span> <span class="nf">open</span><span class="p">(</span><span class="sh">"</span><span class="s">acta.txt</span><span class="sh">"</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="sh">"</span><span class="s">utf-8</span><span class="sh">"</span><span class="p">).</span><span class="nf">read</span><span class="p">().</span><span class="nf">splitlines</span><span class="p">()[</span><span class="mi">1</span><span class="p">:]</span>
+
+<span class="n">flag</span> <span class="o">=</span> <span class="sh">""</span>
+<span class="k">for</span> <span class="n">linea</span> <span class="ow">in</span> <span class="n">lineas</span><span class="p">:</span>
+    <span class="n">relleno</span> <span class="o">=</span> <span class="n">linea</span><span class="p">[</span><span class="o">-</span><span class="mi">8</span><span class="p">:]</span>   <span class="c1"># the last 8 characters = 8 bits
+</span>    <span class="c1"># tab -&gt; '1', space -&gt; '0'
+</span>    <span class="n">bits</span> <span class="o">=</span> <span class="sh">""</span>
+    <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">relleno</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">c</span> <span class="o">==</span> <span class="sh">"</span><span class="se">\t</span><span class="sh">"</span><span class="p">:</span>
+            <span class="n">bits</span> <span class="o">+=</span> <span class="sh">"</span><span class="s">1</span><span class="sh">"</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">bits</span> <span class="o">+=</span> <span class="sh">"</span><span class="s">0</span><span class="sh">"</span>
+    <span class="n">flag</span> <span class="o">+=</span> <span class="nf">chr</span><span class="p">(</span><span class="nf">int</span><span class="p">(</span><span class="n">bits</span><span class="p">,</span> <span class="mi">2</span><span class="p">))</span>   <span class="c1"># 8 bits -&gt; one byte -&gt; one ASCII character
+</span>
+<span class="nf">print</span><span class="p">(</span><span class="n">flag</span><span class="p">)</span>
+</code></pre></div></div>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>python solve.py
+<span class="c"># BitBastion{3sp4c10s_y_t4bs_t4mb13n_h4bl4n}</span>
+</code></pre></div></div>
+
+<h3 id="s-flag-7">Flag</h3>
+
+<pre><code class="language-text">BitBastion{3sp4c10s_y_t4bs_t4mb13n_h4bl4n}
+</code></pre>
+
+<blockquote class="prompt-tip">
+  <p>It is hard not because the decoding is complex, but because <strong>it is hard to notice</strong>: the channel is literally nothing. The decisive clue is <code>cat -A</code> / <em>render whitespace</em>.</p>
+</blockquote>
+
+<hr />
+
+<h2 id="s-09--capítulo-extra-bonus-chapter-100-pts">09 — Capítulo extra (Bonus Chapter) (100 pts)</h2>
+
+<blockquote>
+  <p><em>The club’s newsletter looks perfectly normal when you open it. But the file is a little bigger than it should be, and not because of the pixels: a PNG is not just what you see, it’s a list of chained blocks (chunks), and nothing forces you to show them all on screen.</em></p>
+</blockquote>
+
+<p>File: <code>boletin.png</code>.</p>
+
+<p>After the 8-byte signature of every PNG, the file is a list of chunks (a 4-byte <code>longitud</code>, a 4-letter <code>tipo</code>, the data, and a 4-byte CRC). Going through them one by one reveals a chunk of type <code>fLAg</code> that no viewer shows, with the flag as raw data:</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kn">import</span> <span class="n">struct</span>
+<span class="n">data</span> <span class="o">=</span> <span class="nf">open</span><span class="p">(</span><span class="sh">"</span><span class="s">boletin.png</span><span class="sh">"</span><span class="p">,</span> <span class="sh">"</span><span class="s">rb</span><span class="sh">"</span><span class="p">).</span><span class="nf">read</span><span class="p">()</span>
+<span class="n">pos</span> <span class="o">=</span> <span class="mi">8</span>
+<span class="k">while</span> <span class="n">pos</span> <span class="o">&lt;</span> <span class="nf">len</span><span class="p">(</span><span class="n">data</span><span class="p">):</span>
+    <span class="n">longitud</span><span class="p">,</span> <span class="n">tipo</span> <span class="o">=</span> <span class="n">struct</span><span class="p">.</span><span class="nf">unpack</span><span class="p">(</span><span class="sh">"</span><span class="s">&gt;I4s</span><span class="sh">"</span><span class="p">,</span> <span class="n">data</span><span class="p">[</span><span class="n">pos</span><span class="p">:</span><span class="n">pos</span> <span class="o">+</span> <span class="mi">8</span><span class="p">])</span>
+    <span class="n">datos</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="n">pos</span> <span class="o">+</span> <span class="mi">8</span><span class="p">:</span><span class="n">pos</span> <span class="o">+</span> <span class="mi">8</span> <span class="o">+</span> <span class="n">longitud</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">tipo</span> <span class="o">==</span> <span class="sa">b</span><span class="sh">"</span><span class="s">fLAg</span><span class="sh">"</span><span class="p">:</span>
+        <span class="nf">print</span><span class="p">(</span><span class="n">datos</span><span class="p">.</span><span class="nf">decode</span><span class="p">())</span>
+        <span class="k">break</span>
+    <span class="n">pos</span> <span class="o">+=</span> <span class="mi">8</span> <span class="o">+</span> <span class="n">longitud</span> <span class="o">+</span> <span class="mi">4</span>
+</code></pre></div></div>
+
+<h3 id="s-flag-8">Flag</h3>
+
+<pre><code class="language-text">BitBastion{un_chunk_que_nadie_pidio}
+</code></pre>
+
+<blockquote class="prompt-warning">
+  <p>An image file is not “what you see”: it is a binary format with a structure of its own, and that structure can carry blocks that no normal program shows you on screen.</p>
+</blockquote>
+
+<hr />
+
+<h2 id="s-10--nota-de-voz-voice-note-100-pts">10 — Nota de voz (Voice Note) (100 pts)</h2>
+
+<blockquote>
+  <p><em>Someone from the club recorded a short voice note and uploaded it “without checking the file details”. It sounds like a dull tone. But a WAV, like any RIFF format, can carry entire blocks of metadata that no player shows you while you listen.</em></p>
+</blockquote>
+
+<p>File: <code>nota.wav</code>.</p>
+
+<p>A WAV is a RIFF container: besides the <code>data</code> chunk with the audio, it can carry a <code>LIST</code> chunk of type <code>INFO</code> with metadata subchunks, just like the EXIF of a photo but for audio. Here there is one of type <code>ICMT</code> (comment) with the flag:</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kn">import</span> <span class="n">struct</span>
+<span class="n">data</span> <span class="o">=</span> <span class="nf">open</span><span class="p">(</span><span class="sh">"</span><span class="s">nota.wav</span><span class="sh">"</span><span class="p">,</span> <span class="sh">"</span><span class="s">rb</span><span class="sh">"</span><span class="p">).</span><span class="nf">read</span><span class="p">()</span>
+<span class="n">idx</span> <span class="o">=</span> <span class="n">data</span><span class="p">.</span><span class="nf">find</span><span class="p">(</span><span class="sa">b</span><span class="sh">"</span><span class="s">LIST</span><span class="sh">"</span><span class="p">)</span>
+<span class="n">contenido</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="n">idx</span> <span class="o">+</span> <span class="mi">8</span><span class="p">:</span><span class="n">idx</span> <span class="o">+</span> <span class="mi">8</span> <span class="o">+</span> <span class="n">struct</span><span class="p">.</span><span class="nf">unpack</span><span class="p">(</span><span class="sh">"</span><span class="s">&lt;I</span><span class="sh">"</span><span class="p">,</span> <span class="n">data</span><span class="p">[</span><span class="n">idx</span><span class="o">+</span><span class="mi">4</span><span class="p">:</span><span class="n">idx</span><span class="o">+</span><span class="mi">8</span><span class="p">])[</span><span class="mi">0</span><span class="p">]]</span>
+<span class="n">pos</span> <span class="o">=</span> <span class="mi">4</span>
+<span class="k">while</span> <span class="n">pos</span> <span class="o">&lt;</span> <span class="nf">len</span><span class="p">(</span><span class="n">contenido</span><span class="p">):</span>
+    <span class="n">sub_id</span> <span class="o">=</span> <span class="n">contenido</span><span class="p">[</span><span class="n">pos</span><span class="p">:</span><span class="n">pos</span><span class="o">+</span><span class="mi">4</span><span class="p">]</span>
+    <span class="n">sub_len</span> <span class="o">=</span> <span class="n">struct</span><span class="p">.</span><span class="nf">unpack</span><span class="p">(</span><span class="sh">"</span><span class="s">&lt;I</span><span class="sh">"</span><span class="p">,</span> <span class="n">contenido</span><span class="p">[</span><span class="n">pos</span><span class="o">+</span><span class="mi">4</span><span class="p">:</span><span class="n">pos</span><span class="o">+</span><span class="mi">8</span><span class="p">])[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">sub_id</span> <span class="o">==</span> <span class="sa">b</span><span class="sh">"</span><span class="s">ICMT</span><span class="sh">"</span><span class="p">:</span>
+        <span class="nf">print</span><span class="p">(</span><span class="n">contenido</span><span class="p">[</span><span class="n">pos</span><span class="o">+</span><span class="mi">8</span><span class="p">:</span><span class="n">pos</span><span class="o">+</span><span class="mi">8</span><span class="o">+</span><span class="n">sub_len</span><span class="p">].</span><span class="nf">rstrip</span><span class="p">(</span><span class="sa">b</span><span class="sh">"</span><span class="se">\x00</span><span class="sh">"</span><span class="p">).</span><span class="nf">decode</span><span class="p">())</span>
+        <span class="k">break</span>
+    <span class="n">pos</span> <span class="o">+=</span> <span class="mi">8</span> <span class="o">+</span> <span class="n">sub_len</span> <span class="o">+</span> <span class="p">(</span><span class="n">sub_len</span> <span class="o">%</span> <span class="mi">2</span><span class="p">)</span>
+</code></pre></div></div>
+
+<h3 id="s-flag-9">Flag</h3>
+
+<pre><code class="language-text">BitBastion{el_wav_tambien_tiene_metadatos}
+</code></pre>
+
+<blockquote class="prompt-warning">
+  <p>Metadata is not just an image thing: any container format (RIFF, MP4, PDF…) can carry blocks of data that the program “playing” it simply ignores.</p>
+</blockquote>
+
+<hr />
+
+<h2 id="s-11--chat-sospechoso-suspicious-chat-50-pts">11 — Chat sospechoso (Suspicious Chat) (50 pts)</h2>
+
+<blockquote>
+  <p><em>Someone pasted a club chat into the channel. It looks normal: names, short messages, nothing odd. But when you copy and paste a message, something else gets pasted along with it. Not everything that goes into a text can be seen.</em></p>
+</blockquote>
+
+<p>File: <code>chat.txt</code>.</p>
+
+<p>Among the normal characters travel <code>U+200B</code> (zero-width space) and <code>U+200C</code> (zero-width non-joiner), invisible on any screen. Taking them in the order they appear as bits (<code>\u200b</code>=0, <code>\u200c</code>=1) and grouping them 8 by 8 gives the flag:</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">texto</span> <span class="o">=</span> <span class="nf">open</span><span class="p">(</span><span class="sh">"</span><span class="s">chat.txt</span><span class="sh">"</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="sh">"</span><span class="s">utf-8</span><span class="sh">"</span><span class="p">).</span><span class="nf">read</span><span class="p">()</span>
+<span class="n">bits</span> <span class="o">=</span> <span class="sh">""</span>
+<span class="k">for</span> <span class="n">caracter</span> <span class="ow">in</span> <span class="n">texto</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">caracter</span> <span class="o">==</span> <span class="sh">"</span><span class="se">\u200b</span><span class="sh">"</span><span class="p">:</span>
+        <span class="n">bits</span> <span class="o">+=</span> <span class="sh">"</span><span class="s">0</span><span class="sh">"</span>
+    <span class="k">elif</span> <span class="n">caracter</span> <span class="o">==</span> <span class="sh">"</span><span class="se">\u200c</span><span class="sh">"</span><span class="p">:</span>
+        <span class="n">bits</span> <span class="o">+=</span> <span class="sh">"</span><span class="s">1</span><span class="sh">"</span>
+
+<span class="n">datos</span> <span class="o">=</span> <span class="nf">bytearray</span><span class="p">()</span>
+<span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nf">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nf">len</span><span class="p">(</span><span class="n">bits</span><span class="p">),</span> <span class="mi">8</span><span class="p">):</span>
+    <span class="n">datos</span><span class="p">.</span><span class="nf">append</span><span class="p">(</span><span class="nf">int</span><span class="p">(</span><span class="n">bits</span><span class="p">[</span><span class="n">i</span><span class="p">:</span><span class="n">i</span> <span class="o">+</span> <span class="mi">8</span><span class="p">],</span> <span class="mi">2</span><span class="p">))</span>
+
+<span class="nf">print</span><span class="p">(</span><span class="n">datos</span><span class="p">.</span><span class="nf">decode</span><span class="p">())</span>
+</code></pre></div></div>
+
+<h3 id="s-flag-10">Flag</h3>
+
+<pre><code class="language-text">BitBastion{invisible_pero_no_indetectable}
+</code></pre>
+
+<blockquote class="prompt-warning">
+  <p>Plain text isn’t as “plain” as it seems: Unicode has characters that are never drawn on screen but still travel with the text, and a copy-paste carries them along without anyone noticing.</p>
+</blockquote>
+
+<hr />
+
+<h2 id="s-category-wrap-up">Category wrap-up</h2>
+
+<p>Stego is a tour of “the places where nobody looks”:</p>
+
+<ul>
+  <li><strong>Metadatos</strong> and <strong>Matrioska</strong> — data attached outside the image (headers, end of the file).</li>
+  <li><strong>Casi invisible</strong> and <strong>El bit menos importante</strong> — data in the pixels, in plain sight but below the threshold of perception.</li>
+  <li><strong>Espectro</strong> — data in the frequency domain (STFT).</li>
+  <li><strong>Emoji con equipaje</strong> — data in invisible Unicode characters.</li>
+  <li><strong>Transparencia</strong> — data in a channel (alpha) that is normally ignored.</li>
+  <li><strong>Acta en blanco</strong> — data in the whitespace of the text.</li>
+</ul>
+
+<p>The most powerful tool in this category isn’t a tool: it is <strong>being suspicious of the size</strong> of a file and looking <em>where nobody looks</em>.</p>
+
+<p>More writeups from this CTF: <a href="#/blog">the BitBastion category</a>.</p>
+</div></div></main></div>
+<footer>
+  <p class="frase"><span>hack</span>, <span>learn</span>, <span>write it down</span>, <span>repeat</span></p>
+  <p class="pie"><a href="#/blog" data-i="nav.blog">Writeups</a><a href="#/proyectos" data-i="nav.proyectos">Proyectos</a><a href="#/about" data-i="nav.about">About</a><button type="button" data-abre="juego" data-i="j.titulo">Caza de bugs</button><button type="button" data-abre="atajos" data-i="atajos">Atajos</button><a href="https://github.com/b4rp">GitHub</a><a href="feed.xml">RSS</a></p>
+  <p>© b4rp</p>
+</footer>
+<button id="subir" type="button" data-ia="subir" aria-label="Subir" hidden><i data-icono="subir"></i></button>
+<canvas id="transicion" aria-hidden="true"></canvas>
+<canvas id="capa" aria-hidden="true" hidden></canvas>
+
+<script src="datos.js?v=90"></script>
+<script src="contenido/en/stego.js"></script>
+<script src="iconos.js?v=90"></script>
+<script src="idioma.js?v=90"></script>
+<script src="letras.js?v=90"></script>
+<script src="arana.js?v=90"></script>
+<script src="tema.js?v=90"></script>
+<script src="zeus-dibujo.js?v=90"></script>
+<script src="trazos.js?v=90"></script>
+<script src="formas.js?v=90"></script>
+<script src="figuras.js?v=90"></script>
+<script src="hilo.js?v=90"></script>
+<script src="paginas.js?v=90"></script>
+<script src="extras.js?v=90"></script>
+<script src="lectura.js?v=90"></script>
+<script src="taller.js?v=90"></script>
+<script src="juego.js?v=90"></script>
+<script src="app.js?v=90"></script>
+<script src="mano.js?v=90"></script>
+<script src="mascota.js?v=90"></script>
+<script src="fondo.js?v=90"></script>
+
+</body>
+</html>

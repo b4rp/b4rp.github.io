@@ -6,9 +6,20 @@
 <link rel="icon" type="image/svg+xml" href="/icono.svg">
 <script>if (/^\/(posts|tags|categories|archives|page\d+)(\/|$)/.test(location.pathname)) location.replace('/#/blog');</script>
 <style>
-body{margin:0;min-height:100vh;display:grid;place-content:center;justify-items:center;gap:14px;background:#0b0b0d;color:#ededee;font:16px/1.6 'Space Mono',monospace;text-align:center}
-img{width:84px}h1{margin:0;font-size:64px;line-height:1}p{margin:0 20px;color:#a5a5ad}a{color:#ff4d50}
+body{margin:0;min-height:100vh;display:grid;place-content:center;justify-items:center;gap:14px;overflow:hidden;background:#0b0b0d;color:#ededee;font:16px/1.6 'Space Mono',Consolas,monospace;text-align:center}
+svg{width:190px;height:190px;overflow:visible;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;transform-origin:50% -120%;animation:mecer 4.2s ease-in-out infinite}
+@keyframes mecer{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}@media(prefers-reduced-motion:reduce){svg{animation:none}}
+h1{margin:26px 0 0;font-size:64px;line-height:1}p{margin:0 20px;max-width:46ch;color:#a5a5ad}a{color:#ff5257;margin:0 9px}
+.claro{background:#f8f8f9;color:#141416}.claro p{color:#5a5a64}.claro a{color:#c4151b}
 </style>
 </head>
-<body><img src="/icono.svg" alt=""><h1>404</h1><p>Aquí no hay nada. Nothing here.</p><a href="/">Volver al inicio · Back home</a></body>
+<body><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5V-400" stroke="#9b9ba3" stroke-width=".7"/><g id="c"></g></svg><h1>404</h1><p id="d">Aquí no hay nada. Nothing here.</p><p><a href="/">b4rp</a><a href="/#/blog">Writeups</a></p>
+<script>
+const espejo = p => `${p}<g transform="translate(48 0) scale(-1 1)">${p}</g>`;
+  const COLGADO = window.COLGADO = `${espejo('<path d="M20.5 21.5 10.8 14.8l11.8-8.6" stroke="#1b1b21" stroke-width="5.4"/><path d="m15.2 11.6 7.4-5.4" stroke="#d3191f" stroke-width="5.4"/>')}<path d="M18.6 19.5Q24 17.5 29.4 19.5L31.2 29.5H16.8Z" fill="#d3191f" stroke="#1b1b21" stroke-width="1.4"/><path d="M18.5 20 20.4 28M29.5 20 27.6 28" stroke="#1b1b21" stroke-width="2.6"/>${espejo('<path d="m17.6 28-7-2.4" stroke="#1b1b21" stroke-width="4.4"/><path d="m10.6 25.6 1.9 6.9" stroke="#d3191f" stroke-width="4.4"/>')}
+    <g transform="translate(24 37) rotate(180) scale(.66) translate(-24 -24.5)" stroke="none"><path d="M24 7.5C15.5 7.5 11 14 11 22.5c0 5.5 1.4 9.8 4.3 13.2 2.6 3 5 5.8 8.7 5.8s6.1-2.8 8.7-5.8C35.6 32.3 37 28 37 22.5 37 14 32.5 7.5 24 7.5Z" fill="#e31e24" stroke="#1b1b21" stroke-width="1.8"/>${espejo('<path fill="#120203" d="M23.3 29.2C21 24.6 15.7 23.4 11.7 17c-1.7 5.8-.9 13 3.8 17.2 3.3-.6 6.4-2.2 7.8-5Z"/><path class="mirada" fill="#fff" d="M20.7 28.6c-1.7-2.7-5.2-3.9-7.3-7-.8 2.7-.3 7.6 2.7 10 1.9.2 4.3-.9 4.6-3Z"/>')}</g>`;
+document.getElementById('c').innerHTML = COLGADO; let l, m; try { l = localStorage.idioma; m = localStorage.tema; } catch {}
+l = l || (/^es/i.test(navigator.language) ? 'es' : 'en'); document.documentElement.lang = l; if (m === 'claro') document.body.className = 'claro';
+document.getElementById('d').textContent = l === 'es' ? 'Este hilo no llega a ninguna parte.' : 'This thread leads nowhere.';
+</script></body>
 </html>

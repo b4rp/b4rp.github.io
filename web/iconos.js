@@ -4,6 +4,9 @@ const ICONOS = {
   casa:     '<path d="M4 11.2 12 4.6l8 6.6M6.6 9.6V19H17.4v-3.6"/><N 17.4 12>',
   flecha:   '<path d="m9.5 6 6 6-6 6"/>',
   subir:    '<path d="M12 15V5.5M6 11.5l6-6 6 6"/><N 12 19>',
+  lupa:     '<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 4 4"/><N 19.6 19.6>',
+  mira:     '<circle cx="12" cy="12" r="6.5"/><path d="M12 2.8v4M12 17.2v4M2.8 12h4M17.2 12h4"/><N 12 12>',
+  letra:    '<path d="M3 18.5 8.2 5.5l5.2 13M4.8 14h6.8"/><path d="M20.5 18.5v-7M20.5 15a3 3.4 0 1 1-6 0 3 3.4 0 0 1 6 0"/>',
   copiar:   '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 5.6A1.6 1.6 0 0 0 13.4 4H5.6A1.6 1.6 0 0 0 4 5.6v7.8A1.6 1.6 0 0 0 5.6 15"/>',
   enlace:   '<path d="M10 14a4 4 0 0 0 5.7 0l3.1-3.1a4 4 0 0 0-5.7-5.7l-1.2 1.2M14 10a4 4 0 0 0-5.7 0l-3.1 3.1a4 4 0 0 0 5.7 5.7l1.2-1.2"/>'
 };
@@ -33,4 +36,6 @@ const marca = id => {
   return `<svg class="marca-red" viewBox="${(x + X - l) / 2} ${(y + Y - l) / 2} ${l} ${l}" aria-hidden="true">${Object.values(capas).flat().map(([d, a, b]) => `<path transform="translate(${a} ${b})" fill-rule="evenodd" d="${d}"/>`).join('')}</svg>`;
 };
 /* solo los dibujos, en fila; el nombre sale al dejar el mouse encima. La que no es enlace lleva al lado el usuario */
-const redes = () => `<ul class="redes">${REDES.map(r => `<li>${r.u ? `<a class="red ${r.id}" href="${r.u}" title="${r.n}" aria-label="${r.n}: b4rp">${marca(r.id)}</a>` : `<span class="red ${r.id}" title="${r.n}"><span class="oculto-visual">${r.n}: </span>${marca(r.id)}<small>b4rp</small></span>`}</li>`).join('')}</ul>`;
+const redes = () => `<ul class="redes">${REDES.map(r => `<li>${r.u ? `<a class="red ${r.id}" href="${r.u}" title="${r.n}" aria-label="${r.n}: b4rp">${marca(r.id)}</a>` : `<button type="button" class="red ${r.id}" title="${r.n}"><span class="oculto-visual">${r.n}, ${t('copiar')}: </span>${marca(r.id)}<small>b4rp</small></button>`}</li>`).join('')}</ul>`;
+/* las que no tienen enlace: un clic copia el usuario */
+document.addEventListener('click', async e => { const b = e.target.closest?.('button.red'); if (!b) return; const s = b.querySelector('small'); try { await navigator.clipboard.writeText('b4rp'); s.textContent = t('copiado'); } catch { s.textContent = t('falla'); } clearTimeout(b.vuelta); b.vuelta = setTimeout(() => { s.textContent = 'b4rp'; }, 1500); });
