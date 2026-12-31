@@ -4,11 +4,12 @@ const LECTURA = (() => {
   const {lee, pon} = EXTRAS.memoria;
   const boton = (id, icono, txt, f) => { const b = document.createElement('button'); b.type = 'button'; b.id = id; b.innerHTML = `<i data-icono="${icono}"></i><span></span>`; b.lastChild.textContent = txt; b.onclick = f; pintarIconos(b); return b; };
 
-  /* ---------- la ficha de una máquina: su avatar en la telaraña y, al lado, sus datos ---------- */
+  /* ---------- la ficha: el avatar de la máquina o el escudo sobre su escena en letras y, al lado, sus datos ---------- */
+  const puntosDe = id => [...(B4.cuerpo[clave(id)] || '').matchAll(/<h2[^>]*>.*?<\/h2>/gs)].map(([h]) => +/\((\d+) pts\)/.exec(h)?.[1] || 0);
   function ficha(p) {
     const n = B4.dificultad[p.id], k = NIVELES.indexOf(n) + 1, so = p.tags.includes('windows') ? 'Windows' : p.tags.includes('linux') ? 'Linux' : '';
-    const datos = [[t('f.plataforma'), seccion(p.s).n], so && [t('f.sistema'), so], k && [t('f.dificultad'), `<span class="tinta ${n.toLowerCase()}">${n} <i class="nivel" aria-hidden="true">${NIVELES.map((_, i) => `<i${i < k ? ' class="si"' : ''}></i>`).join('')}</i></span>`]].filter(Boolean);
-    return `<div class="ficha">${EXTRAS.tela(p.id)}<img class="banner maquina" src="${imagen(p)}" alt="" width="300" height="300"><dl>${datos.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl></div>`;
+    const datos = [[t('f.plataforma'), seccion(p.s).n], so && [t('f.sistema'), so], k && [t('f.dificultad'), `<span class="tinta ${n.toLowerCase()}">${n} <i class="nivel" aria-hidden="true">${NIVELES.map((_, i) => `<i${i < k ? ' class="si"' : ''}></i>`).join('')}</i></span>`], p.retos.length && [t('f.retos'), p.retos.length], p.retos.length && [t('f.puntos'), puntosDe(p.id).reduce((a, b) => a + b, 0)]].filter(Boolean);
+    return `<div class="ficha">${LAMINAS.lienzo(p, 'tira')}${emblema(p)}<dl>${datos.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl></div>`;
   }
 
   /* ---------- tus IP: cambia la del atacante y la de la máquina en todo el texto, y así se copian ---------- */

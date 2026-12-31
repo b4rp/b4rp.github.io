@@ -52,15 +52,13 @@ mark{background:none;color:var(--acento)}
 #visor .lado-v{top:calc(50% - 22px)}#visor .antes{left:14px}#visor .luego{right:14px}#visor .cerrar{top:14px;right:14px}
 @media(max-width:700px){#visor .marco{padding:60px 10px 90px}#visor .lado-v{top:auto;bottom:14px}}
 
-/* portadas: telaraña detrás de la máquina, relieve y brillo */
+/* la telaraña que salta al resolver un reto (.festejo); portadas: relieve y brillo */
 .telita{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:#fff;stroke-opacity:.15;stroke-width:2}
 .telita .vuelta{stroke-dasharray:1;stroke-dashoffset:0}
-:is(.fila,.destacado):hover .telita{stroke:#ff3b40;stroke-opacity:.6}
-:is(.fila,.destacado):hover .vuelta{animation:tejer .7s calc(var(--i)*70ms) cubic-bezier(.4,0,.2,1) backwards}
 @keyframes tejer{from{stroke-dashoffset:1}}
 .cuadro{transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:border-color .2s,transform .3s ease-out}
 .cuadro::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle at var(--mx,50%) var(--my,50%),#ffffff1f,transparent 45%);transition:opacity .3s}
-:is(.fila,.destacado):hover .cuadro::after{opacity:1}
+:is(.fila,.destacado,.tapa):hover .cuadro::after{opacity:1}
 .leido{position:absolute;z-index:1;left:0;bottom:0;height:3px;width:var(--p);background:#ff3b40}
 .leido.fin{left:auto;right:8px;bottom:8px;width:auto;height:auto;padding:0 9px;border-radius:99px;background:#0b0b0dd9;color:#ededee;font-size:11px;line-height:20px}
 
@@ -71,8 +69,7 @@ mark{background:none;color:var(--acento)}
 /* ---------- lectura.js ---------- */
 /* ficha de la máquina */
 .ficha{position:relative;overflow:hidden;display:flex;align-items:center;gap:30px;margin:0 0 26px;padding:24px 34px;background:#0d0d0d;border:1px solid var(--linea-b4);color:#ededee}
-.ficha .telita{inset:-60% auto auto -278px;width:980px;height:auto;aspect-ratio:1200/630;top:50%;left:calc(34px + 75px - 490px);translate:0 -50%}
-.ficha .banner.maquina{position:relative;flex:none;width:150px;height:150px;margin:0}
+.ficha>img{position:relative;flex:none;width:150px;height:150px;margin:0}
 .ficha dl{position:relative;display:flex;flex-wrap:wrap;gap:14px 34px}
 .ficha dt{font-size:12px;color:#9b9ba3}
 .ficha dd{font:700 19px/1.4 var(--titulo);white-space:nowrap}
@@ -117,7 +114,7 @@ mark{background:none;color:var(--acento)}
 /* de la portada al writeup */
 .abriendo::view-transition-group(*){animation-duration:.45s;animation-timing-function:cubic-bezier(.3,.9,.3,1)}
 .abriendo::view-transition-old(portada),.abriendo::view-transition-new(portada){height:100%;object-fit:contain}
-@media(max-width:600px){.ficha{gap:18px;padding:18px}.ficha .banner.maquina{width:96px;height:96px}.ficha .telita{left:calc(18px + 48px - 490px)}.ficha dl{gap:8px 20px}.ficha dd{font-size:16px}.resuelto{margin-left:0;display:flex}#mis-ip input{width:100%}#mis-ip label{flex:1 1 130px}}
+@media(max-width:600px){.ficha{gap:18px;padding:18px}.ficha>img{width:96px;height:96px}.ficha dl{gap:8px 20px}.ficha dd{font-size:16px}.resuelto{margin-left:0;display:flex}#mis-ip input{width:100%}#mis-ip label{flex:1 1 130px}}
 /* imprimir o guardar como PDF: solo el texto, en claro */
 @media print{
   :root,:root[data-tema]{--fondo:#fff;--texto:#111;--suave:#555;--acento:#a80f14;--linea-b4:#ccc;--codigo:#f3f3f4;--acento-osc:#a80f14}
@@ -135,7 +132,7 @@ mark{background:none;color:var(--acento)}
 .dif{display:inline-block;padding:0 9px;border:1px solid var(--n);border-radius:99px;font:400 12px/19px 'Space Mono',monospace;color:var(--n);white-space:nowrap}
 .dif.insane{background:#d8001f;border-color:#d8001f;color:#fff;font-weight:700}
 .cuadro .dif{position:absolute;z-index:1;top:9px;right:9px;background:#0b0b0dd9}.cuadro .dif.insane{background:#d8001f;box-shadow:0 0 16px #ff123688}
-.tapa em .dif,#pal-lista em .dif{margin-right:9px}
+#pal-lista em .dif{margin-right:9px}
 .tinta{color:var(--n)}.nivel i.si{background:var(--n)}.tinta.insane .nivel i.si{box-shadow:0 0 8px var(--n)}
 .niveles{display:flex;flex-wrap:wrap;gap:8px}
 .niveles button{padding:7px 13px;border:1px solid var(--linea-b4);border-radius:99px;font-size:13px;color:var(--n);white-space:nowrap;transition:border-color .2s,background .2s}
@@ -200,7 +197,7 @@ button.red{font:inherit}
 #juego .lleno{padding:10px 26px;background:#d3191f;border-color:#d3191f;color:#fff;font-size:15px}#juego .lleno:hover{background:#b01217}
 @media(max-width:899px){.minirretos{padding:32px 0}}
 @media(max-width:700px){.minirretos>div{grid-template-columns:minmax(0,1fr)}.reto{padding:18px 16px}}
-@media(max-width:600px){.cuadro .dif{top:6px;right:6px}.tapa em .dif{margin-right:6px}}
+@media(max-width:600px){.cuadro .dif{top:6px;right:6px}}
 @media(prefers-reduced-motion:reduce){.reto.mal{animation:none}}
 /* Zeus se aparta mientras se escribe en un reto */
 body:has(.reto:focus-within) #zeus{opacity:.12;pointer-events:none}

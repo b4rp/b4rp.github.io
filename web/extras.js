@@ -182,7 +182,7 @@ const EXTRAS = (() => {
   if (matchMedia('(hover:hover) and (prefers-reduced-motion:no-preference)').matches) {
     let ultima = null; const soltar = () => { if (ultima) { ultima.style.removeProperty('--rx'); ultima.style.removeProperty('--ry'); ultima = null; } };
     addEventListener('pointermove', e => {
-      const a = e.target.closest?.('.fila,.destacado'), c = a?.querySelector('.cuadro'); if (c !== ultima) soltar(); if (!c) return; ultima = c;
+      const a = e.target.closest?.('.fila,.destacado,.tapa'), c = a?.querySelector('.cuadro'); if (c !== ultima) soltar(); if (!c) return; ultima = c;
       const r = a.getBoundingClientRect(), x = Math.min(1, (e.clientX - r.left) / c.offsetWidth), y = Math.min(1, (e.clientY - r.top) / c.offsetHeight);
       c.style.cssText = `--rx:${((.5 - y) * 7).toFixed(2)}deg;--ry:${((x - .5) * 7).toFixed(2)}deg;--mx:${(x * 100).toFixed(1)}%;--my:${(y * 100).toFixed(1)}%`;
     }, {passive: true});

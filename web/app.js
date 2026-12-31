@@ -109,12 +109,16 @@ function hacker() {
   Object.values(col).forEach(({a, b, l}) => l.forEach(p => p.ojo = Math.abs((p.hy - (a + b) / 2) / ((b - a) / 2 || 1))));
   l.sort((p, q) => p.tipo - q.tipo); if (hay) { if (moldes.size > 5) moldes.clear(); moldes.set(clave, l); } return l;
 }
+/* las letras llegan cayendo, cada una por su columna */
+const deArriba = y => y - H * (.3 + Math.random() * .9);
+let cajaCv = {left: 0, top: 0}; const ubicarCv = () => { if (cv?.isConnected) cajaCv = cv.getBoundingClientRect(); };
+addEventListener('scroll', ubicarCv, {passive: true});
 function armar() {
   const huellas = forma !== 'hacker' || previa !== 'hacker' ? puntos.filter(p => p.al > .04).map(p => [p.x, p.y]) : [];
   LETRAS.medir(cv); W = cv.width; H = cv.height; paso = W < 700 ? 4 : H > 880 ? 7 : 6; humo = [];
-  ubicar(); puntos = hacker().map(p => ({...p, x: reducido ? p.hx : Math.random() * W, y: reducido ? p.hy : Math.random() * H}));
+  ubicar(); ubicarCv(); puntos = hacker().map(p => ({...p, x: p.hx, y: reducido ? p.hy : deArriba(p.hy)}));
   if (huellas.length) puntos.forEach(p => { [p.x, p.y] = huellas[Math.random() * huellas.length | 0]; });
-  if (forma !== 'hacker') { const n = forma; formar(n, true); if (!reducido) puntos.forEach(p => { [p.x, p.y] = huellas.length ? huellas[Math.random() * huellas.length | 0] : [Math.random() * W, Math.random() * H]; }); }
+  if (forma !== 'hacker') { const n = forma; formar(n, true); if (!reducido) puntos.forEach(p => { if (huellas.length) [p.x, p.y] = huellas[Math.random() * huellas.length | 0]; else p.y = deArriba(p.y); }); }
 }
 
 let mx = 0, my = 0, abierto = 1, atento = 0;
@@ -148,6 +152,9 @@ function cuadro(f = 1) {
   const gx = mx * 26 * u, gy = my * 18 * u + Math.sin(s * 1.6) * 2 * u, late = reducido ? 1 : .72 + .28 * Math.sin(s * 2.2);
   const tecla = [-1, 1].map(m => reducido ? 0 : Math.max(0, Math.sin(s * 13 + m * 1.6)) * (Math.sin(s * 1.1 + m) > -.5 ? -9 : 0) * u);
   let tipo = -2, fila = 0;
+  /* la luz que baja por la figura la enciende: la punta va en blanco y cambia la letra; la estela solo la aviva */
+  GOTAS.ahora(); const {left: ox, top: oy} = cajaCv, {pulso} = GOTAS;
+  const pinta = (i, tinta, a, x, y) => { const z = reducido ? 0 : pulso(x + ox, y + oy); if (!z) return letra(i, tinta, a, x, y); const punta = z > .74 && tinta < 2; letra(punta ? RAMPA.length + (Math.random() * DENSO.length | 0) : i, punta ? 0 : tinta, a + (1 - a) * z * .8, x, y); };
   const reloj = performance.now(), flota = reducido ? 0 : Math.sin(s * 1.1) * 7 * u, apaga = llega(.1);
   /* un resorte hacia (a, b); el mouse aparta las letras que tiene cerca */
   const tirar = (p, a, b, k, freno) => {
@@ -161,7 +168,7 @@ function cuadro(f = 1) {
       tirar(p, q.x, q.y, .055, frenoA); if (p.al < .04) continue;
       /* en pleno viaje son código suelto; al llegar, dibujan. Lo rojo se mueve un poco más: da profundidad */
       const viaja = Math.abs(p.vx) + Math.abs(p.vy) > 3.2, rojo = claro ? q.rojo2 : q.rojo, a = claro ? q.a2 : q.a, hondo = rojo ? .8 : .4; if (!a) continue;
-      letra(viaja ? RAMPA.length + (p.hx + p.hy | 0) % DENSO.length : claro ? q.c2 : q.c, q.tono ? claro ? q.dia : q.tono : +!!rojo, (viaja ? .55 : a * (rojo ? .8 + .2 * late : 1)) * p.al, p.x + gx * hondo, p.y + gy * hondo + flota); continue;
+      pinta(viaja ? RAMPA.length + (p.hx + p.hy | 0) % DENSO.length : claro ? q.c2 : q.c, q.tono ? claro ? q.dia : q.tono : +!!rojo, (viaja ? .55 : a * (rojo ? .8 + .2 * late : 1)) * p.al, p.x + gx * hondo, p.y + gy * hondo + flota); continue;
     }
     if (p.al < .04) { p.x = p.hx; p.y = p.hy; continue; }
     if (p.tipo !== tipo) { tipo = p.tipo; fila = +(tipo === ROJO || tipo === EMBLEMA); }
@@ -172,7 +179,7 @@ function cuadro(f = 1) {
       /* código reflejado que sube por los lentes; de día el lente queda en blanco con el código tenue */
       letra(RAMPA.length + (p.n + p.f + (s * 9 | 0)) * 5 % DENSO.length, fila, (claro ? .2 : .82 + .18 * ((p.f + p.n) % 3 / 2)) * p.al, X, Y); continue;
     }
-    letra(claro ? p.c2 : p.c, fila, (tipo === EMBLEMA ? late : claro ? p.a2 : p.a) * p.al, X, Y);
+    pinta(claro ? p.c2 : p.c, fila, (tipo === EMBLEMA ? late : claro ? p.a2 : p.a) * p.al, X, Y);
   }
   /* código que sale de la pantalla y sube */
   if (!reducido) {
@@ -226,7 +233,7 @@ const soloEs = id => LANG === 'en' && !enIngles(id) ? `<p class="aviso">${t('sol
 const articulo = p => `<main class="pagina lectura"><nav id="indice" aria-label="${t('indice')}"></nav><div class="texto">${migas(`<a href="#/blog">${t('nav.blog')}</a>`, `<a href="#/blog/${p.s}">${seccion(p.s).n}</a>`, corto(p).toLowerCase())}
   <h1>${titulo(p)}</h1><p class="sub">${p.f} · ${seccion(p.s).n}<span class="minutos"></span></p><p class="temas">${p.tags.filter((g, i) => p.tags.findIndex(o => etiqueta(o) === etiqueta(g)) === i).map(g => `<a href="#/blog" data-tag="${etiqueta(g)}">#${etiqueta(g)}</a>`).join(' ')}</p>
   <div class="acciones"><button type="button" id="compartir"><i data-icono="enlace"></i><span>${t('copiar enlace')}</span></button></div>
-  ${ancha(p) ? `<img class="banner ctf" src="${imagen(p)}" alt="">` : LECTURA.ficha(p)}
+  ${LECTURA.ficha(p)}
   <p class="entrada">${desc(p)}</p>${soloEs(p.id)}
   ${cuerpo(p.id)}${EXTRAS.sigue(p)}</div></main>`;
 
@@ -242,7 +249,7 @@ anchoIndice.addEventListener('change', () => { const d = $('#indice details'); i
 function vestir() {
   vista.querySelectorAll('.cuerpo pre').forEach(pre => {
     const caja = pre.closest('div[class*="language-"]') || pre, len = /language-(\w+)/.exec(caja.className)?.[1];
-    const b = document.createElement('div'); b.className = 'codigo';
+    const b = document.createElement('div'); b.className = !len || /^(text|plaintext)$/.test(len) ? 'codigo salida' : 'codigo';
     b.innerHTML = `<div><span>${!len || /^(text|plaintext)$/.test(len) ? t('texto') : len}</span><button type="button" class="copiar"><i data-icono="copiar"></i><span>${t('copiar')}</span></button></div>`;
     caja.replaceWith(b); b.append(pre);
   });
@@ -319,7 +326,7 @@ function pintar(sigue = false) {
   else if (ruta === 'about') vista.innerHTML = about();
   else vista.innerHTML = inicio();
   document.body.classList.toggle('en-inicio', portada); document.body.classList.remove('solo-mascara');
-  pintarIconos(vista); escuditos(); aparecer();
+  pintarIconos(vista); aparecer();
   scrollTo({top: 0, behavior: 'instant'});
   document.title = perdida ? '404 | b4rp' : p ? titulo(p) + ' | b4rp' : s ? s.n + ' | b4rp' : ['blog', 'proyectos', 'about'].includes(ruta) ? t('nav.' + ruta) + ' | b4rp' : 'b4rp';
   document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('activo', a.getAttribute('href') === '#/' + (p ? 'blog' : ruta)));
@@ -346,8 +353,8 @@ async function navegar() {
   if (foto && pide() && document.startViewTransition && !raiz.classList.contains('cambiando') && getComputedStyle(tc).opacity === '0') {
     await Promise.race([cargar(pide()), new Promise(r => setTimeout(r, 1200))]); if (mio !== turno) return;
     foto.style.viewTransitionName = 'portada'; raiz.classList.add('abriendo');
-    const v = document.startViewTransition(() => { foto.style.viewTransitionName = ''; pintar(); const b = $('.banner'); if (b) b.style.viewTransitionName = 'portada'; });
-    v.ready.catch(() => {}); return v.finished.catch(() => {}).then(() => { const b = $('.banner'); if (b) b.style.viewTransitionName = ''; raiz.classList.remove('abriendo'); });
+    const v = document.startViewTransition(() => { foto.style.viewTransitionName = ''; pintar(); const b = $('.ficha>img'); if (b) b.style.viewTransitionName = 'portada'; });
+    v.ready.catch(() => {}); return v.finished.catch(() => {}).then(() => { const b = $('.ficha>img'); if (b) b.style.viewTransitionName = ''; raiz.classList.remove('abriendo'); });
   }
   await Promise.all([barrido(true, 450), pide() && Promise.race([cargar(pide()), new Promise(r => setTimeout(r, 2500))])]); if (mio !== turno) return;
   pintar(); await barrido(false, 500);

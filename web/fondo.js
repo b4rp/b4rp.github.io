@@ -233,7 +233,7 @@ function leerTexto() {
   addEventListener('click', e => {
     /* solo clics en el fondo: ni enlaces ni botones, ni leyendo, seleccionando texto o cambiando el tema */
     if (document.documentElement.classList.contains('cambiando') || e.target.closest?.('a,button,input,#zmenu') || document.body.classList.contains('leyendo') || String(getSelection())) return;
-    const x = e.clientX, y = e.clientY, t = performance.now(); let T = telas.find(o => viva(o) && Math.hypot(o.x - x, o.y - y) < o.R * .95);
+    const x = e.clientX, y = e.clientY, t = performance.now(); let T = telas.find(o => o.edad > 0 && o.vida - o.edad > FIN && Math.hypot(o.x - x, o.y - y) < o.R * .95);   /* también la que se está tejiendo: un doble clic no hace dos */
     const R = Math.min(azar(50, 80), hastaCama(x, y)[0] + 20);   /* cerca de la camita la tela sale más chica; encima, no sale */
     if (!T && R > 36) {
       T = tejer(x, y, R, .001, 9); situar(0, t); T.centro.rojo = 1; T.radios.forEach(o => { o.rojo = 1; });
